@@ -24,7 +24,7 @@ from pathlib import Path
 
 from gevent import sleep
 from gevent.event import Event
-from locust import HttpUser, TaskSet, between, constant, task
+from locust import FastHttpUser, HttpUser, TaskSet, between, constant, task
 
 
 # This file is deliberately usable with BOTH fixture schemas:
@@ -88,7 +88,7 @@ class CacheReadTaskSet(TaskSet):
                 response.failure("Share read returned invalid JSON")
 
 
-class CacheReadUser(HttpUser):
+class CacheReadUser(FastHttpUser):
     """Only CacheReadTaskSet; select by name for 10/50/100 read-only runs."""
 
     tasks = [CacheReadTaskSet]
