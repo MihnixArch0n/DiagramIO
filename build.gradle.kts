@@ -18,27 +18,39 @@ repositories {
     mavenCentral()
 }
 
+
 dependencies {
+    // Resilience
+    implementation(libs.resilience4j.circuitbreaker)
+
+    // Spring Boot Starters
     implementation(libs.spring.boot.starter.webmvc)
     implementation(libs.spring.boot.starter.data.jpa)
     implementation(libs.spring.boot.starter.security)
     implementation(libs.spring.boot.starter.validation)
     implementation(libs.spring.boot.starter.flyway)
     implementation(libs.spring.boot.starter.actuator)
-    implementation(libs.micrometer.registry.prometheus)
+
+    // Database & Monitoring
     runtimeOnly(libs.flyway.database.postgresql)
     runtimeOnly(libs.postgresql)
+    runtimeOnly(libs.micrometer.registry.prometheus)
 
+    // OpenAPI
     implementation(libs.springdoc.openapi)
+
+    // Development
     developmentOnly(libs.spring.boot.docker.compose)
 
+    // Caching
     implementation(libs.caffeine)
-    implementation(libs.spring.boot.starter.actuator)
-    runtimeOnly(libs.micrometer.registry.prometheus)
+
+    // JWT
     implementation(libs.jjwt.api)
     runtimeOnly(libs.jjwt.impl)
     runtimeOnly(libs.jjwt.jackson)
 
+    // Testing
     testImplementation(libs.spring.boot.starter.webmvc.test)
     testImplementation(libs.spring.boot.starter.security.test)
     testImplementation(libs.spring.boot.starter.data.jpa.test)
@@ -46,13 +58,14 @@ dependencies {
     testImplementation(libs.spring.boot.starter.validation.test)
     testImplementation(libs.archunit)
 
-    // Testcontainers (phiên bản 2.0.5 do Spring Boot 4.1.2 BOM quản lý)
+    // Testcontainers
     testImplementation(libs.spring.boot.testcontainers)
     testImplementation(libs.testcontainers.junit.jupiter)
     testImplementation(libs.testcontainers.postgresql)
 
     testRuntimeOnly(libs.junit.platform.launcher)
 }
+
 
 tasks.withType<JavaCompile> {
     options.compilerArgs.addAll(listOf("-parameters", "-Xlint:deprecation"))

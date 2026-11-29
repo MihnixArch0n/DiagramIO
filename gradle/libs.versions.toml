@@ -6,6 +6,7 @@ springdoc = "3.2.0"
 archunit = "1.5.1"
 jjwt = "0.13.0"
 caffeine = "3.3.1"
+resilience4j = "2.4.0"
 
 [libraries]
 # Spring Boot Starters
@@ -19,6 +20,8 @@ spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-
 # Caching
 caffeine = { module = "com.github.ben-manes.caffeine:caffeine", version.ref = "caffeine" }
 micrometer-registry-prometheus = { module = "io.micrometer:micrometer-registry-prometheus" }
+# Resilience
+resilience4j-circuitbreaker = { module = "io.github.resilience4j:resilience4j-circuitbreaker", version.ref = "resilience4j" }
 
 # Test Starters
 spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
