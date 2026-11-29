@@ -224,7 +224,7 @@ class BulkheadReadTaskSet(CacheReadTaskSet):
         _join_mixed_load("read")
 
 
-class ExportSubmitUser(HttpUser):
+class ExportSubmitUser(FastHttpUser):
     """Exactly 20 virtual exporters when run with fixed_count in 70-user mode."""
 
     fixed_count = _EXPECTED_EXPORTERS
@@ -232,7 +232,7 @@ class ExportSubmitUser(HttpUser):
     wait_time = constant(0)
 
 
-class BulkheadReadUser(HttpUser):
+class BulkheadReadUser(FastHttpUser):
     """Exactly 50 virtual readers running during the export burst."""
 
     fixed_count = _EXPECTED_READERS

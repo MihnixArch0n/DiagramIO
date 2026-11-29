@@ -12,6 +12,10 @@ spring:
     password: secretpassword
     hikari:
       pool-name: DiagramIOPool
+      maximum-pool-size: 10
+      minimum-idle: 4
+      connection-timeout: 30000
+      validation-timeout: 5000
   jpa:
     open-in-view: false
     hibernate:
@@ -24,6 +28,17 @@ spring:
         arguments: "postgres"
 
 server:
+  compression:
+    enabled: true
+    min-response-size: 1024
+    mime-types:
+      - application/json
+      - application/xml
+      - text/html
+      - text/plain
+      - text/css
+      - text/javascript
+      - application/javascript
   forward-headers-strategy: framework
 
 springdoc:
@@ -47,7 +62,9 @@ management:
         include: health,info,metrics,prometheus
   endpoint:
     health:
-      show-details: when_authorized
+      # Actuator endpoints are protected by X-DiagramIO-Monitor-Key in SecurityConfig.
+      show-details: always
+      show-components: always
       probes:
         enabled: true
     prometheus:
