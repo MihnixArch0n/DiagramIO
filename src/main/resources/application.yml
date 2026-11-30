@@ -2,9 +2,11 @@
 spring:
   application:
     name: diagramio
+
   threads:
     virtual:
       enabled: true
+
   datasource:
     # Default PostgreSQL configuration
     url: jdbc:postgresql://localhost:5432/diagram_app
@@ -20,8 +22,10 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+
   flyway:
     enabled: true
+
   docker:
     compose:
       start:

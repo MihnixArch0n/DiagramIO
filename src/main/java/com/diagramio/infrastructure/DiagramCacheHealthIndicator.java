@@ -1,8 +1,8 @@
 package com.diagramio.infrastructure;
 
 import com.diagramio.infrastructure.cache.CaffeineDiagramReadCache;
-import org.springframework.boot.actuate.health.Health;
-import org.springframework.boot.actuate.health.HealthIndicator;
+import org.springframework.boot.health.contributor.Health;
+import org.springframework.boot.health.contributor.HealthIndicator;
 import org.springframework.stereotype.Component;
 
 /** Reports that the in-process Caffeine read cache is reachable and exposes safe runtime stats. */

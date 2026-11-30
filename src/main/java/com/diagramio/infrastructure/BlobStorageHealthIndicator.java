@@ -3,8 +3,8 @@ package com.diagramio.infrastructure;
 import com.diagramio.infrastructure.storage.BlobStorageProperties;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import org.springframework.boot.actuate.health.Health;
-import org.springframework.boot.actuate.health.HealthIndicator;
+import org.springframework.boot.health.contributor.Health;
+import org.springframework.boot.health.contributor.HealthIndicator;
 import org.springframework.stereotype.Component;
 
 /** Reports whether the configured blob directory is present and accessible. */
