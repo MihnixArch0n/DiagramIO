@@ -94,6 +94,11 @@ class CacheReadUser(FastHttpUser):
     tasks = [CacheReadTaskSet]
     wait_time = between(0.05, 0.15)
 
+class CacheSaturationUser(FastHttpUser):
+    """Measure maximum cached-read throughput without think time."""
+
+    tasks = [CacheReadTaskSet]
+    wait_time = constant(0)
 
 # Export-specific users run once each. A barrier ensures that 20 exports and
 # 50 readers start together, rather than 20 quick JSON exports finishing before
