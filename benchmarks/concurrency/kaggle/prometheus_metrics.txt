@@ -95,22 +95,22 @@ diagramio_export_jobs_failed_total 0.0
 # HELP diagramio_export_jobs_rejected_total Export submissions rejected by admission limits
 # TYPE diagramio_export_jobs_rejected_total counter
 diagramio_export_jobs_rejected_total 0.0
-# HELP diagramio_export_jobs_retained  
+# HELP diagramio_export_jobs_retained
 # TYPE diagramio_export_jobs_retained gauge
 diagramio_export_jobs_retained 20.0
 # HELP diagramio_export_jobs_succeeded_total Completed JSON exports that succeeded
 # TYPE diagramio_export_jobs_succeeded_total counter
 diagramio_export_jobs_succeeded_total 20.0
-# HELP diagramio_export_queue_capacity  
+# HELP diagramio_export_queue_capacity
 # TYPE diagramio_export_queue_capacity gauge
 diagramio_export_queue_capacity 20.0
-# HELP diagramio_export_queue_depth  
+# HELP diagramio_export_queue_depth
 # TYPE diagramio_export_queue_depth gauge
 diagramio_export_queue_depth 0.0
-# HELP diagramio_export_workers_active  
+# HELP diagramio_export_workers_active
 # TYPE diagramio_export_workers_active gauge
 diagramio_export_workers_active 0.0
-# HELP diagramio_export_workers_limit  
+# HELP diagramio_export_workers_limit
 # TYPE diagramio_export_workers_limit gauge
 diagramio_export_workers_limit 4.0
 # HELP disk_free_bytes Usable space for path
@@ -161,7 +161,7 @@ hikaricp_connections_usage_seconds_sum{pool="DiagramIOPool"} 859.049
 # HELP hikaricp_connections_usage_seconds_max Connection usage time
 # TYPE hikaricp_connections_usage_seconds_max gauge
 hikaricp_connections_usage_seconds_max{pool="DiagramIOPool"} 0.355
-# HELP http_server_requests_active_seconds  
+# HELP http_server_requests_active_seconds
 # TYPE http_server_requests_active_seconds summary
 http_server_requests_active_seconds_count{exception="none",method="GET",outcome="SUCCESS",status="200",uri="UNKNOWN"} 1
 http_server_requests_active_seconds_sum{exception="none",method="GET",outcome="SUCCESS",status="200",uri="UNKNOWN"} 0.041243264
@@ -169,12 +169,12 @@ http_server_requests_active_seconds_count{exception="none",method="POST",outcome
 http_server_requests_active_seconds_sum{exception="none",method="POST",outcome="SUCCESS",status="200",uri="UNKNOWN"} 0.0
 http_server_requests_active_seconds_count{exception="none",method="PUT",outcome="SUCCESS",status="200",uri="UNKNOWN"} 0
 http_server_requests_active_seconds_sum{exception="none",method="PUT",outcome="SUCCESS",status="200",uri="UNKNOWN"} 0.0
-# HELP http_server_requests_active_seconds_max  
+# HELP http_server_requests_active_seconds_max
 # TYPE http_server_requests_active_seconds_max gauge
 http_server_requests_active_seconds_max{exception="none",method="GET",outcome="SUCCESS",status="200",uri="UNKNOWN"} 0.042639879
 http_server_requests_active_seconds_max{exception="none",method="POST",outcome="SUCCESS",status="200",uri="UNKNOWN"} 0.0
 http_server_requests_active_seconds_max{exception="none",method="PUT",outcome="SUCCESS",status="200",uri="UNKNOWN"} 0.0
-# HELP http_server_requests_seconds  
+# HELP http_server_requests_seconds
 # TYPE http_server_requests_seconds summary
 http_server_requests_seconds_count{error="IOException",exception="IOException",method="GET",outcome="SUCCESS",status="200",uri="/api/v1/shares/{token}"} 9
 http_server_requests_seconds_sum{error="IOException",exception="IOException",method="GET",outcome="SUCCESS",status="200",uri="/api/v1/shares/{token}"} 0.48380234
@@ -200,7 +200,7 @@ http_server_requests_seconds_count{error="none",exception="none",method="POST",o
 http_server_requests_seconds_sum{error="none",exception="none",method="POST",outcome="SUCCESS",status="202",uri="/api/v1/diagrams/{id}/export"} 6.448345916
 http_server_requests_seconds_count{error="none",exception="none",method="PUT",outcome="SUCCESS",status="200",uri="/api/v1/diagrams/{id}"} 21
 http_server_requests_seconds_sum{error="none",exception="none",method="PUT",outcome="SUCCESS",status="200",uri="/api/v1/diagrams/{id}"} 1.035993346
-# HELP http_server_requests_seconds_max  
+# HELP http_server_requests_seconds_max
 # TYPE http_server_requests_seconds_max gauge
 http_server_requests_seconds_max{error="IOException",exception="IOException",method="GET",outcome="SUCCESS",status="200",uri="/api/v1/shares/{token}"} 0.032746296
 http_server_requests_seconds_max{error="none",exception="none",method="GET",outcome="SUCCESS",status="200",uri="/api/v1/diagrams/{id}"} 0.0
@@ -406,133 +406,133 @@ spring_data_repository_invocations_seconds_max{exception="None",method="save",re
 spring_data_repository_invocations_seconds_max{exception="None",method="save",repository="UserJpaRepository",state="SUCCESS"} 0.002678595
 spring_data_repository_invocations_seconds_max{exception="None",method="saveAndFlush",repository="DiagramJpaRepository",state="SUCCESS"} 0.003851844
 spring_data_repository_invocations_seconds_max{exception="None",method="updateStorageKey",repository="DiagramJpaRepository",state="SUCCESS"} 0.003565423
-# HELP spring_security_authorizations_active_seconds  
+# HELP spring_security_authorizations_active_seconds
 # TYPE spring_security_authorizations_active_seconds summary
 spring_security_authorizations_active_seconds_count{spring_security_authentication_type="n/a",spring_security_authorization_decision="unknown",spring_security_object="request"} 0
 spring_security_authorizations_active_seconds_sum{spring_security_authentication_type="n/a",spring_security_authorization_decision="unknown",spring_security_object="request"} 0.0
-# HELP spring_security_authorizations_active_seconds_max  
+# HELP spring_security_authorizations_active_seconds_max
 # TYPE spring_security_authorizations_active_seconds_max gauge
 spring_security_authorizations_active_seconds_max{spring_security_authentication_type="n/a",spring_security_authorization_decision="unknown",spring_security_object="request"} 0.0
-# HELP spring_security_authorizations_seconds  
+# HELP spring_security_authorizations_seconds
 # TYPE spring_security_authorizations_seconds summary
 spring_security_authorizations_seconds_count{error="none",spring_security_authentication_type="UsernamePasswordAuthenticationToken",spring_security_authorization_decision="true",spring_security_object="request"} 122
 spring_security_authorizations_seconds_sum{error="none",spring_security_authentication_type="UsernamePasswordAuthenticationToken",spring_security_authorization_decision="true",spring_security_object="request"} 0.018285147
 spring_security_authorizations_seconds_count{error="none",spring_security_authentication_type="n/a",spring_security_authorization_decision="true",spring_security_object="request"} 217870
 spring_security_authorizations_seconds_sum{error="none",spring_security_authentication_type="n/a",spring_security_authorization_decision="true",spring_security_object="request"} 3.510885211
-# HELP spring_security_authorizations_seconds_max  
+# HELP spring_security_authorizations_seconds_max
 # TYPE spring_security_authorizations_seconds_max gauge
 spring_security_authorizations_seconds_max{error="none",spring_security_authentication_type="UsernamePasswordAuthenticationToken",spring_security_authorization_decision="true",spring_security_object="request"} 4.6766E-4
 spring_security_authorizations_seconds_max{error="none",spring_security_authentication_type="n/a",spring_security_authorization_decision="true",spring_security_object="request"} 0.011980668
-# HELP spring_security_filterchains_JwtAuthenticationFilter_after_total  
+# HELP spring_security_filterchains_JwtAuthenticationFilter_after_total
 # TYPE spring_security_filterchains_JwtAuthenticationFilter_after_total counter
 spring_security_filterchains_JwtAuthenticationFilter_after_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="after"} 217991.0
-# HELP spring_security_filterchains_JwtAuthenticationFilter_before_total  
+# HELP spring_security_filterchains_JwtAuthenticationFilter_before_total
 # TYPE spring_security_filterchains_JwtAuthenticationFilter_before_total counter
 spring_security_filterchains_JwtAuthenticationFilter_before_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="before"} 217992.0
-# HELP spring_security_filterchains_ShareTokenAuthenticationFilter_after_total  
+# HELP spring_security_filterchains_ShareTokenAuthenticationFilter_after_total
 # TYPE spring_security_filterchains_ShareTokenAuthenticationFilter_after_total counter
 spring_security_filterchains_ShareTokenAuthenticationFilter_after_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="after"} 217991.0
-# HELP spring_security_filterchains_ShareTokenAuthenticationFilter_before_total  
+# HELP spring_security_filterchains_ShareTokenAuthenticationFilter_before_total
 # TYPE spring_security_filterchains_ShareTokenAuthenticationFilter_before_total counter
 spring_security_filterchains_ShareTokenAuthenticationFilter_before_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="before"} 217992.0
-# HELP spring_security_filterchains_access_exceptions_after_total  
+# HELP spring_security_filterchains_access_exceptions_after_total
 # TYPE spring_security_filterchains_access_exceptions_after_total counter
 spring_security_filterchains_access_exceptions_after_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="after"} 217991.0
-# HELP spring_security_filterchains_access_exceptions_before_total  
+# HELP spring_security_filterchains_access_exceptions_before_total
 # TYPE spring_security_filterchains_access_exceptions_before_total counter
 spring_security_filterchains_access_exceptions_before_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="before"} 217992.0
-# HELP spring_security_filterchains_active_seconds  
+# HELP spring_security_filterchains_active_seconds
 # TYPE spring_security_filterchains_active_seconds summary
 spring_security_filterchains_active_seconds_count{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="after"} 0
 spring_security_filterchains_active_seconds_sum{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="after"} 0.0
 spring_security_filterchains_active_seconds_count{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="before"} 0
 spring_security_filterchains_active_seconds_sum{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="before"} 0.0
-# HELP spring_security_filterchains_active_seconds_max  
+# HELP spring_security_filterchains_active_seconds_max
 # TYPE spring_security_filterchains_active_seconds_max gauge
 spring_security_filterchains_active_seconds_max{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="after"} 0.0
 spring_security_filterchains_active_seconds_max{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="before"} 0.0
-# HELP spring_security_filterchains_authentication_anonymous_after_total  
+# HELP spring_security_filterchains_authentication_anonymous_after_total
 # TYPE spring_security_filterchains_authentication_anonymous_after_total counter
 spring_security_filterchains_authentication_anonymous_after_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="after"} 217991.0
-# HELP spring_security_filterchains_authentication_anonymous_before_total  
+# HELP spring_security_filterchains_authentication_anonymous_before_total
 # TYPE spring_security_filterchains_authentication_anonymous_before_total counter
 spring_security_filterchains_authentication_anonymous_before_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="before"} 217992.0
-# HELP spring_security_filterchains_authorization_after_total  
+# HELP spring_security_filterchains_authorization_after_total
 # TYPE spring_security_filterchains_authorization_after_total counter
 spring_security_filterchains_authorization_after_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="after"} 217991.0
-# HELP spring_security_filterchains_authorization_before_total  
+# HELP spring_security_filterchains_authorization_before_total
 # TYPE spring_security_filterchains_authorization_before_total counter
 spring_security_filterchains_authorization_before_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="before"} 217992.0
-# HELP spring_security_filterchains_context_async_after_total  
+# HELP spring_security_filterchains_context_async_after_total
 # TYPE spring_security_filterchains_context_async_after_total counter
 spring_security_filterchains_context_async_after_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="after"} 217991.0
-# HELP spring_security_filterchains_context_async_before_total  
+# HELP spring_security_filterchains_context_async_before_total
 # TYPE spring_security_filterchains_context_async_before_total counter
 spring_security_filterchains_context_async_before_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="before"} 217992.0
-# HELP spring_security_filterchains_context_holder_after_total  
+# HELP spring_security_filterchains_context_holder_after_total
 # TYPE spring_security_filterchains_context_holder_after_total counter
 spring_security_filterchains_context_holder_after_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="after"} 217991.0
-# HELP spring_security_filterchains_context_holder_before_total  
+# HELP spring_security_filterchains_context_holder_before_total
 # TYPE spring_security_filterchains_context_holder_before_total counter
 spring_security_filterchains_context_holder_before_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="before"} 217992.0
-# HELP spring_security_filterchains_context_servlet_after_total  
+# HELP spring_security_filterchains_context_servlet_after_total
 # TYPE spring_security_filterchains_context_servlet_after_total counter
 spring_security_filterchains_context_servlet_after_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="after"} 217991.0
-# HELP spring_security_filterchains_context_servlet_before_total  
+# HELP spring_security_filterchains_context_servlet_before_total
 # TYPE spring_security_filterchains_context_servlet_before_total counter
 spring_security_filterchains_context_servlet_before_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="before"} 217992.0
-# HELP spring_security_filterchains_header_after_total  
+# HELP spring_security_filterchains_header_after_total
 # TYPE spring_security_filterchains_header_after_total counter
 spring_security_filterchains_header_after_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="after"} 217991.0
-# HELP spring_security_filterchains_header_before_total  
+# HELP spring_security_filterchains_header_before_total
 # TYPE spring_security_filterchains_header_before_total counter
 spring_security_filterchains_header_before_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="before"} 217992.0
-# HELP spring_security_filterchains_logout_after_total  
+# HELP spring_security_filterchains_logout_after_total
 # TYPE spring_security_filterchains_logout_after_total counter
 spring_security_filterchains_logout_after_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="after"} 217991.0
-# HELP spring_security_filterchains_logout_before_total  
+# HELP spring_security_filterchains_logout_before_total
 # TYPE spring_security_filterchains_logout_before_total counter
 spring_security_filterchains_logout_before_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="before"} 217992.0
-# HELP spring_security_filterchains_requestcache_after_total  
+# HELP spring_security_filterchains_requestcache_after_total
 # TYPE spring_security_filterchains_requestcache_after_total counter
 spring_security_filterchains_requestcache_after_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="after"} 217991.0
-# HELP spring_security_filterchains_requestcache_before_total  
+# HELP spring_security_filterchains_requestcache_before_total
 # TYPE spring_security_filterchains_requestcache_before_total counter
 spring_security_filterchains_requestcache_before_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="before"} 217992.0
-# HELP spring_security_filterchains_seconds  
+# HELP spring_security_filterchains_seconds
 # TYPE spring_security_filterchains_seconds summary
 spring_security_filterchains_seconds_count{error="none",spring_security_filterchain_position="13",spring_security_filterchain_size="13",spring_security_reached_filter_name="AuthorizationFilter",spring_security_reached_filter_section="before"} 217992
 spring_security_filterchains_seconds_sum{error="none",spring_security_filterchain_position="13",spring_security_filterchain_size="13",spring_security_reached_filter_name="AuthorizationFilter",spring_security_reached_filter_section="before"} 26.706322262
 spring_security_filterchains_seconds_count{error="none",spring_security_filterchain_position="13",spring_security_filterchain_size="13",spring_security_reached_filter_name="DisableEncodeUrlFilter",spring_security_reached_filter_section="after"} 217991
 spring_security_filterchains_seconds_sum{error="none",spring_security_filterchain_position="13",spring_security_filterchain_size="13",spring_security_reached_filter_name="DisableEncodeUrlFilter",spring_security_reached_filter_section="after"} 14.9779253
-# HELP spring_security_filterchains_seconds_max  
+# HELP spring_security_filterchains_seconds_max
 # TYPE spring_security_filterchains_seconds_max gauge
 spring_security_filterchains_seconds_max{error="none",spring_security_filterchain_position="13",spring_security_filterchain_size="13",spring_security_reached_filter_name="AuthorizationFilter",spring_security_reached_filter_section="before"} 0.013461683
 spring_security_filterchains_seconds_max{error="none",spring_security_filterchain_position="13",spring_security_filterchain_size="13",spring_security_reached_filter_name="DisableEncodeUrlFilter",spring_security_reached_filter_section="after"} 0.015651482
-# HELP spring_security_filterchains_session_management_after_total  
+# HELP spring_security_filterchains_session_management_after_total
 # TYPE spring_security_filterchains_session_management_after_total counter
 spring_security_filterchains_session_management_after_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="after"} 217991.0
-# HELP spring_security_filterchains_session_management_before_total  
+# HELP spring_security_filterchains_session_management_before_total
 # TYPE spring_security_filterchains_session_management_before_total counter
 spring_security_filterchains_session_management_before_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="before"} 217992.0
-# HELP spring_security_filterchains_session_urlencoding_after_total  
+# HELP spring_security_filterchains_session_urlencoding_after_total
 # TYPE spring_security_filterchains_session_urlencoding_after_total counter
 spring_security_filterchains_session_urlencoding_after_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="after"} 217991.0
-# HELP spring_security_filterchains_session_urlencoding_before_total  
+# HELP spring_security_filterchains_session_urlencoding_before_total
 # TYPE spring_security_filterchains_session_urlencoding_before_total counter
 spring_security_filterchains_session_urlencoding_before_total{spring_security_filterchain_position="0",spring_security_filterchain_size="0",spring_security_reached_filter_name="none",spring_security_reached_filter_section="before"} 217992.0
-# HELP spring_security_http_secured_requests_active_seconds  
+# HELP spring_security_http_secured_requests_active_seconds
 # TYPE spring_security_http_secured_requests_active_seconds summary
 spring_security_http_secured_requests_active_seconds_count 1
 spring_security_http_secured_requests_active_seconds_sum 0.074719712
-# HELP spring_security_http_secured_requests_active_seconds_max  
+# HELP spring_security_http_secured_requests_active_seconds_max
 # TYPE spring_security_http_secured_requests_active_seconds_max gauge
 spring_security_http_secured_requests_active_seconds_max 0.074735648
-# HELP spring_security_http_secured_requests_seconds  
+# HELP spring_security_http_secured_requests_seconds
 # TYPE spring_security_http_secured_requests_seconds summary
 spring_security_http_secured_requests_seconds_count{error="none"} 217991
 spring_security_http_secured_requests_seconds_sum{error="none"} 2151.107060102
-# HELP spring_security_http_secured_requests_seconds_max  
+# HELP spring_security_http_secured_requests_seconds_max
 # TYPE spring_security_http_secured_requests_seconds_max gauge
 spring_security_http_secured_requests_seconds_max{error="none"} 1.110583082
 # HELP system_cpu_count The number of processors available to the Java virtual machine
@@ -544,21 +544,21 @@ system_cpu_usage 0.3284067349335472
 # HELP system_load_average_1m The sum of the number of runnable entities queued to available processors and the number of runnable entities running on the available processors averaged over a period of time
 # TYPE system_load_average_1m gauge
 system_load_average_1m 1.927734375
-# HELP tomcat_sessions_active_current_sessions  
+# HELP tomcat_sessions_active_current_sessions
 # TYPE tomcat_sessions_active_current_sessions gauge
 tomcat_sessions_active_current_sessions 0.0
-# HELP tomcat_sessions_active_max_sessions  
+# HELP tomcat_sessions_active_max_sessions
 # TYPE tomcat_sessions_active_max_sessions gauge
 tomcat_sessions_active_max_sessions 0.0
-# HELP tomcat_sessions_alive_max_seconds  
+# HELP tomcat_sessions_alive_max_seconds
 # TYPE tomcat_sessions_alive_max_seconds gauge
 tomcat_sessions_alive_max_seconds 0.0
-# HELP tomcat_sessions_created_sessions_total  
+# HELP tomcat_sessions_created_sessions_total
 # TYPE tomcat_sessions_created_sessions_total counter
 tomcat_sessions_created_sessions_total 0.0
-# HELP tomcat_sessions_expired_sessions_total  
+# HELP tomcat_sessions_expired_sessions_total
 # TYPE tomcat_sessions_expired_sessions_total counter
 tomcat_sessions_expired_sessions_total 0.0
-# HELP tomcat_sessions_rejected_sessions_total  
+# HELP tomcat_sessions_rejected_sessions_total
 # TYPE tomcat_sessions_rejected_sessions_total counter
 tomcat_sessions_rejected_sessions_total 0.0

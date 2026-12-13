@@ -194,4 +194,3 @@ After: 6169ea6
 - Backend and load generator share Kaggle CPU resources.
 - Remote CI and team acceptance remain pending.
 - Raw evidence: benchmarks/concurrency/kaggle/
-
