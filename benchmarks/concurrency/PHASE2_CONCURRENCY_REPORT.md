@@ -96,17 +96,22 @@ not sustained export saturation.
 
 ## 6. Test Results
 
-Latest reported local test execution:
-- Test suites: 44.
-- Tests: 301.
+Full local test execution, including E2E:
+
+- Test suites: 51.
+- Tests: 540.
+- Passed: 540.
 - Failures: 0.
 - Errors: 0.
-- Skipped within executed suites: 0.
+- Skipped: 0.
+- Success rate: 100%.
+- Build duration: 1 minute 10 seconds.
 
 Command:
-./gradlew clean test -PskipE2e
+./gradlew clean test
 
-Full E2E and CI validation remain pending.
+Full local test validation passed.
+Remote CI validation remains pending.
 
 ## 7. KPI Evaluation
 
@@ -128,7 +133,7 @@ Full E2E and CI validation remain pending.
 - Historical database records with missing payload blobs
   require separate storage recovery.
 - In-memory export jobs do not survive application restarts.
-- Full E2E, CI and team review remain pending.
+- Remote CI and team review remain pending.
 
 ## 9. Reproduction
 
