@@ -68,6 +68,26 @@ public final class CachedDiagramReader {
         return loadDirectly(diagramId);
     }
 
+    public DiagramReadSnapshot findByKnownVersion(
+            UUID diagramId, int version
+    ) {
+        Objects.requireNonNull(diagramId, "diagramId");
+
+        DiagramCacheKey key =
+                new DiagramCacheKey(diagramId, version);
+
+        DiagramReadSnapshot snapshot =
+                readCache.getOrLoad(key, this::loadMatchingVersion);
+
+        if (snapshot != null) {
+            return snapshot;
+        }
+
+        // Version changed during loading.
+        // Preserve the existing retry and fallback behavior.
+        return findById(diagramId);
+    }
+
     private DiagramReadSnapshot loadMatchingVersion(
             DiagramCacheKey key
     ) {

@@ -16,6 +16,24 @@ public interface DiagramShareJpaRepository extends JpaRepository<DiagramShareEnt
 
     Optional<DiagramShareEntity> findByShareToken(String shareToken);
 
+    interface ShareReadProjection {
+        UUID getDiagramId();
+        String getRole();
+        Integer getVersion();
+    }
+
+    @Transactional(readOnly = true)
+    @Query("""
+        SELECT s.diagramId AS diagramId,
+               s.role AS role,
+               d.version AS version
+        FROM DiagramShareEntity s
+        JOIN DiagramEntity d ON d.id = s.diagramId
+        WHERE s.shareToken = :token
+        """)
+    Optional<ShareReadProjection> findReadContextByToken(
+            @Param("token") String token);
+
     boolean existsByShareToken(String shareToken);
 
     @Transactional

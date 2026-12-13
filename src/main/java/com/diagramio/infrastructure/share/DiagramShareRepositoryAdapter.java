@@ -3,6 +3,7 @@ package com.diagramio.infrastructure.share;
 import com.diagramio.domain.access.ShareRole;
 import com.diagramio.domain.share.DiagramShare;
 import com.diagramio.domain.share.DiagramShareRepository;
+import com.diagramio.domain.share.ShareReadContext;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -37,6 +38,15 @@ public class DiagramShareRepositoryAdapter implements DiagramShareRepository {
     @Override
     public Optional<DiagramShare> findByShareToken(String shareToken) {
         return jpaRepository.findByShareToken(shareToken).map(mapper::toDomain);
+    }
+
+    @Override
+    public Optional<ShareReadContext> findReadContextByToken(String token) {
+        return jpaRepository.findReadContextByToken(token)
+                .map(row -> new ShareReadContext(
+                        row.getDiagramId(),
+                        ShareRole.from(row.getRole()),
+                        row.getVersion()));
     }
 
     @Override

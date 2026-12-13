@@ -126,4 +126,60 @@ class VersionAwareDiagramCacheTest {
         // Second request must not load the old cached content.
         verify(repository, times(1)).findById(id);
     }
+
+    @Test
+    void knownVersionShouldReuseCache() {
+        when(repository.findById(id))
+                .thenReturn(Optional.of(diagram(1)));
+
+        var first = reader.findByKnownVersion(id, 1);
+        var second = reader.findByKnownVersion(id, 1);
+
+        assertSame(first, second);
+        verify(repository, times(1)).findById(id);
+        verifyNoInteractions(revisions);
+    }
+
+    @Test
+    void knownNewVersionMustNotReturnOldSnapshot() {
+        when(repository.findById(id))
+                .thenReturn(
+                        Optional.of(diagram(1)),
+                        Optional.of(diagram(2)));
+
+        assertEquals(1, reader.findByKnownVersion(id, 1).version());
+        assertEquals(2, reader.findByKnownVersion(id, 2).version());
+
+        verify(repository, times(2)).findById(id);
+        verifyNoInteractions(revisions);
+    }
+
+    @Test
+    void knownVersionChangeDuringLoadShouldRetry() {
+        when(repository.findById(id))
+                .thenReturn(Optional.of(diagram(2)));
+
+        when(revisions.findCurrentVersion(id))
+                .thenReturn(OptionalInt.of(2));
+
+        var result = reader.findByKnownVersion(id, 1);
+
+        assertEquals(2, result.version());
+        verify(revisions).findCurrentVersion(id);
+        verify(repository, times(2)).findById(id);
+    }
+
+    @Test
+    void deletedDiagramDuringColdLoadMustFail() {
+        when(repository.findById(id))
+                .thenReturn(Optional.empty());
+
+        when(revisions.findCurrentVersion(id))
+                .thenReturn(OptionalInt.empty());
+
+        assertThrows(NotFoundException.class,
+                () -> reader.findByKnownVersion(id, 1));
+
+        verify(revisions).findCurrentVersion(id);
+    }
 }

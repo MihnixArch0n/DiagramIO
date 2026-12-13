@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -37,14 +36,8 @@ class ShareServiceCacheSecurityTest {
             new CachedDiagramReader(diagrams, revisions, cache)
     );
 
-    private DiagramShare share(String token, ShareRole role) {
-        return new DiagramShare(
-                UUID.randomUUID(),
-                diagramId,
-                token,
-                role,
-                Instant.EPOCH
-        );
+    private ShareReadContext share(String token, ShareRole role) {
+        return new ShareReadContext(diagramId, role, 1);
     }
 
     private void stubDiagram() {
@@ -61,9 +54,6 @@ class ShareServiceCacheSecurityTest {
                 Instant.EPOCH
         );
 
-        when(revisions.findCurrentVersion(diagramId))
-                .thenReturn(OptionalInt.of(1));
-
         when(diagrams.findById(diagramId))
                 .thenReturn(Optional.of(diagram));
     }
@@ -72,7 +62,7 @@ class ShareServiceCacheSecurityTest {
     void revokedTokenMustNotAccessCachedDiagram() {
         String token = "revoked-token";
 
-        when(shares.findByShareToken(token))
+        when(shares.findReadContextByToken(token))
                 .thenReturn(
                         Optional.of(share(token, ShareRole.VIEW)),
                         Optional.empty()
@@ -89,9 +79,8 @@ class ShareServiceCacheSecurityTest {
                 () -> service.getDiagramByShareToken(token)
         );
 
-        verify(shares, times(2)).findByShareToken(token);
-        verify(revisions, times(1))
-                .findCurrentVersion(diagramId);
+        verify(shares, times(2)).findReadContextByToken(token);
+        verifyNoInteractions(revisions);
         verify(diagrams, times(1)).findById(diagramId);
     }
 
@@ -99,7 +88,7 @@ class ShareServiceCacheSecurityTest {
     void changedShareRoleMustNotUseOldPermission() {
         String token = "role-token";
 
-        when(shares.findByShareToken(token))
+        when(shares.findReadContextByToken(token))
                 .thenReturn(
                         Optional.of(share(token, ShareRole.EDIT)),
                         Optional.of(share(token, ShareRole.VIEW))
@@ -117,9 +106,8 @@ class ShareServiceCacheSecurityTest {
         assertEquals(ShareRole.VIEW, second.getRole());
 
         // Content is cached, but authorization is not.
-        verify(shares, times(2)).findByShareToken(token);
-        verify(revisions, times(2))
-                .findCurrentVersion(diagramId);
+        verify(shares, times(2)).findReadContextByToken(token);
+        verifyNoInteractions(revisions);
         verify(diagrams, times(1)).findById(diagramId);
     }
 
@@ -128,12 +116,12 @@ class ShareServiceCacheSecurityTest {
         String firstToken = "view-token";
         String secondToken = "edit-token";
 
-        when(shares.findByShareToken(firstToken))
+        when(shares.findReadContextByToken(firstToken))
                 .thenReturn(Optional.of(
                         share(firstToken, ShareRole.VIEW)
                 ));
 
-        when(shares.findByShareToken(secondToken))
+        when(shares.findReadContextByToken(secondToken))
                 .thenReturn(Optional.of(
                         share(secondToken, ShareRole.EDIT)
                 ));
@@ -152,8 +140,7 @@ class ShareServiceCacheSecurityTest {
 
         // Same diagram/version: only one full DB read.
         verify(diagrams, times(1)).findById(diagramId);
-        verify(revisions, times(2))
-                .findCurrentVersion(diagramId);
+        verifyNoInteractions(revisions);
     }
 
     @Test
