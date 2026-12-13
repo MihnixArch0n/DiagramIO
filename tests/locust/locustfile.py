@@ -67,6 +67,11 @@ class CacheReadTaskSet(TaskSet):
             f"/api/v1/shares/{item['token']}",
             name="GET /api/v1/shares/[token]",
             catch_response=True,
+            headers={
+                "Accept-Encoding": os.getenv(
+                    "DIAGRAMIO_ACCEPT_ENCODING", "gzip"
+                )
+            },
             timeout=20,
         ) as response:
             if response.status_code != 200:
