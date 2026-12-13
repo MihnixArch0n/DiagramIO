@@ -150,3 +150,48 @@ and validated by local functional tests and load tests.
 Measured requests completed without errors.
 The remaining performance targets and environment-specific
 validation must be addressed before full Phase 2 acceptance.
+
+## Kaggle Benchmark Results
+
+Date: 2026-12-13
+Baseline: a212ed6
+After: 6169ea6
+
+### Before/After Performance
+
+| Users | RPS improvement | P95 reduction | P99 reduction | RAM increase |
+|---:|---:|---:|---:|---:|
+| 10 | 0.66% | 25.00% | 20.00% | 8.34% |
+| 50 | 4.17% | 42.11% | 44.83% | 15.41% |
+| 100 | 26.84% | 37.63% | 39.17% | 15.37% |
+
+### Cache Saturation
+
+- Throughput: 1000.02 RPS.
+- P95: 120 ms.
+- P99: 150 ms.
+- Error rate: 0%.
+
+### Mixed Workload
+
+- Concurrent readers: 50.
+- Concurrent exporters: 20.
+- Total requests: 20531.
+- Read throughput: 228.70 RPS.
+- Read P95: 180 ms.
+- Read P99: 260 ms.
+- Successful exports: 20/20.
+- Successful downloads: 20/20.
+- Failed requests: 0.
+
+### Final Evaluation
+
+- Local tests: 540 passed, 0 failed.
+- Phase 2 throughput improved by 26.84% at 100 users.
+- Java process memory increased by 15.37% at 100 users.
+- Before/After results reflect combined Phase 2 changes.
+- Throughput and latency targets remain unmet.
+- Backend and load generator share Kaggle CPU resources.
+- Remote CI and team acceptance remain pending.
+- Raw evidence: benchmarks/concurrency/kaggle/
+
