@@ -37,6 +37,7 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-root}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-secretpassword}
       JWT_SECRET: ${JWT_SECRET:-dev-only-secret-please-change-it-32chars}
+      DIAGRAMIO_MONITORING_TOKEN: ${DIAGRAMIO_MONITORING_TOKEN:-}
     ports:
       - "${APP_PORT:-8080}:8080"
     volumes:

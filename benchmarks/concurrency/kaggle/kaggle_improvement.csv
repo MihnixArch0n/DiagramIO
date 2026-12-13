@@ -1,0 +1,4 @@
+users,RPS improvement (%),P95 reduction (%),P99 reduction (%),RAM reduction (%)
+10,0.66,25.0,20.0,-8.34
+50,4.17,42.11,44.83,-15.41
+100,26.84,37.63,39.17,-15.37

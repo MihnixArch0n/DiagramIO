@@ -17,6 +17,8 @@ public interface DiagramShareRepository {
 
     Optional<DiagramShare> findByShareToken(String shareToken);
 
+    Optional<ShareReadContext> findReadContextByToken(String token);
+
     DiagramShare save(DiagramShare share);
 
     /**

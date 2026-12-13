@@ -1,0 +1,4 @@
+users,requests,failures,error_pct,rps,p95_ms,p99_ms,client,cpu_warning
+10,7946,0,0.0,89.8626,10,12,FastHttpUser,no
+50,36766,0,0.0,458.5243,11,16,FastHttpUser,no
+100,60818,0,0.0,862.0224,21,38,FastHttpUser,yes
