@@ -12,7 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.diagramio.config.SecurityConfig;
-import com.diagramio.infrastructure.security.RedisLoginRateLimiter;
+import com.diagramio.infrastructure.security.RedisRateLimiter;
 import com.diagramio.domain.access.Caller;
 import com.diagramio.domain.access.ShareRole;
 import com.diagramio.domain.exception.InvalidInputException;
@@ -43,7 +43,7 @@ class UserControllerTest {
             Instant.parse("2026-01-01T00:00:00Z"));
 
     @MockitoBean
-    private RedisLoginRateLimiter loginRateLimiter;
+    private RedisRateLimiter rateLimiter;
 
     @Autowired
     private MockMvc mockMvc;

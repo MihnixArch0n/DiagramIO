@@ -147,7 +147,19 @@ Chạy app từ IDE hoặc `./gradlew bootRun` khi đang phát triển: Nhờ t�
 | `REDIS_HOST`, `REDIS_PORT` | Redis khi chạy app trên host, mặc định `localhost:6379`; Compose dùng `redis:6379` bên trong mạng Docker |
 | `JWT_SECRET` | Khóa ký JWT, ít nhất 32 ký tự; bắt buộc đổi khi triển khai thật |
 
-Redis lưu quota cho `POST /api/v1/auth/login`: tối đa 5 request/IP trong bất kỳ 60 giây liên tiếp nào (sliding window), tính cả đăng nhập thành công, thất bại và body không hợp lệ `diagramio:ratelimit:login:<ip>` có TTL 60 giây. Lượt bị chặn không gia hạn cửa sổ, trả `429` với `Retry-After` (giây); Redis không truy cập được thì login trả `503`, không kiểm tra mật khẩu. Các endpoint khác không bị giới hạn. Chưa bật cache.
+Redis áp dụng quota theo IP trong bất kỳ 60 giây liên tiếp nào (sliding window):
+
+| API | Quota theo IP |
+|---|---|
+| `POST /api/v1/auth/login` | 5 request |
+| `POST /api/v1/auth/register` | 5 request, riêng với login |
+| `POST /api/v1/auth/refresh-token` | 30 request, riêng với login và đăng ký |
+| `GET /api/v1/shares/{token}` | 30 request, dùng chung cho mọi token |
+| `GET /api/v1/diagrams/public` và `GET /api/v1/diagrams/{id}` | Chung 30 request nếu không có JWT hợp lệ |
+| `GET /api/v1/health` | 60 request |
+| `GET /v3/api-docs`, `GET /v3/api-docs.yaml` và các route con của `/v3/api-docs` | Chung 60 request |
+
+Các lượt được chuyển tiếp đều tính vào quota, kể cả body hoặc token không hợp lệ. `HEAD` dùng chung quota với `GET` tương ứng. Lượt bị chặn trả `429` kèm `Retry-After` (giây) và không kéo dài cửa sổ. Nếu Redis không khả dụng, các request cần kiểm tra quota trả `503`, kể cả healthcheck. Swagger UI (trang và tệp tĩnh) và CRUD đã xác thực không bị giới hạn. IP lấy từ kết nối đến ứng dụng; nếu triển khai sau proxy, cần cấu hình hạ tầng tin cậy để không gộp mọi client vào IP proxy. Chưa bật cache.
 
 Thử nhanh bằng `curl`:
 

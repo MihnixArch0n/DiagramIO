@@ -4,15 +4,15 @@ import com.diagramio.api.dto.ErrorResponse;
 import com.diagramio.domain.share.ShareService;
 import com.diagramio.infrastructure.security.JwtAuthenticationFilter;
 import com.diagramio.infrastructure.security.JwtTokenProvider;
-import com.diagramio.infrastructure.security.LoginRateLimitFilter;
-import com.diagramio.infrastructure.security.RedisLoginRateLimiter;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import com.diagramio.infrastructure.security.RateLimitFilter;
+import com.diagramio.infrastructure.security.RedisRateLimiter;
 import com.diagramio.infrastructure.security.ShareTokenAuthenticationFilter;
 import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -45,8 +45,8 @@ public class SecurityConfig {
     };
 
     @Bean
-    public RedisLoginRateLimiter loginRateLimiter(StringRedisTemplate redis) {
-        return new RedisLoginRateLimiter(redis);
+    public RedisRateLimiter rateLimiter(StringRedisTemplate redis) {
+        return new RedisRateLimiter(redis);
     }
 
     @Bean
@@ -54,7 +54,7 @@ public class SecurityConfig {
                                                    JwtTokenProvider jwtTokenProvider,
                                                    ShareService shareService,
                                                    JsonMapper jsonMapper,
-                                                   RedisLoginRateLimiter loginRateLimiter)
+                                                   RedisRateLimiter rateLimiter)
             throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
@@ -66,7 +66,7 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider),
                         UsernamePasswordAuthenticationFilter.class)
-                .addFilterBefore(new LoginRateLimitFilter(loginRateLimiter, (request, response, code, message) -> {
+                .addFilterAfter(new RateLimitFilter(rateLimiter, (request, response, code, message) -> {
                     HttpStatus status = HttpStatus.valueOf(code);
                     response.setStatus(code);
                     response.setContentType(MediaType.APPLICATION_JSON_VALUE);
@@ -74,7 +74,7 @@ public class SecurityConfig {
                     jsonMapper.writeValue(response.getOutputStream(), new ErrorResponse(Instant.now(), code,
                             status.getReasonPhrase(), message, request.getRequestURI()));
                 }), JwtAuthenticationFilter.class)
-                .addFilterAfter(new ShareTokenAuthenticationFilter(shareService), JwtAuthenticationFilter.class);
+                .addFilterAfter(new ShareTokenAuthenticationFilter(shareService), RateLimitFilter.class);
         return http.build();
     }
 

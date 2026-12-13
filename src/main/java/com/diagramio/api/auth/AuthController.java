@@ -10,6 +10,7 @@ import com.diagramio.api.user.dto.UserResponse;
 import com.diagramio.config.OpenApiConfig;
 import com.diagramio.domain.auth.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -45,6 +46,11 @@ public class AuthController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "409", description = "Email hoặc username đã tồn tại",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "429", description = "At most 5 registrations per IP in a rolling 60-second window",
+            headers = @Header(name = "Retry-After", schema = @Schema(type = "integer")),
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "503", description = "Rate limit storage unavailable",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     public UserResponse register(@Valid @RequestBody RegisterRequest request) {
         return UserResponse.from(authService.register(request.username(), request.email(), request.password()));
     }
@@ -58,7 +64,7 @@ public class AuthController {
     @ApiResponse(responseCode = "401", description = "Sai email hoặc mật khẩu",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "429", description = "At most 5 login requests per IP in 60 seconds",
-            headers = @io.swagger.v3.oas.annotations.headers.Header(name = "Retry-After",
+            headers = @Header(name = "Retry-After",
                     description = "Seconds until the next attempt", schema = @Schema(type = "integer")),
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "503", description = "Login rate limit storage unavailable",
@@ -75,6 +81,11 @@ public class AuthController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "Refresh token sai, hết hạn hoặc đã dùng",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "429", description = "At most 30 refresh requests per IP in a rolling 60-second window",
+            headers = @Header(name = "Retry-After", schema = @Schema(type = "integer")),
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "503", description = "Rate limit storage unavailable",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     public TokenResponse refreshToken(@Valid @RequestBody RefreshTokenRequest request) {
         return TokenResponse.from(authService.refresh(request.refreshToken()));
     }

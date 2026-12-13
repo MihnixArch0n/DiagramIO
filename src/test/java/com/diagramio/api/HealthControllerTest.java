@@ -1,14 +1,18 @@
 package com.diagramio.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.diagramio.config.SecurityConfig;
-import com.diagramio.infrastructure.security.RedisLoginRateLimiter;
+import com.diagramio.infrastructure.security.RedisRateLimiter;
+import com.diagramio.infrastructure.security.RedisRateLimiter.Quota;
 import com.diagramio.domain.DatabaseHealth;
 import com.diagramio.domain.share.ShareService;
 import com.diagramio.infrastructure.security.JwtTokenProvider;
@@ -26,7 +30,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class HealthControllerTest {
 
     @MockitoBean
-    private RedisLoginRateLimiter loginRateLimiter;
+    private RedisRateLimiter rateLimiter;
 
     @Autowired
     private MockMvc mockMvc;
@@ -63,6 +67,31 @@ class HealthControllerTest {
                 .andExpect(jsonPath("$.database").value("DOWN"));
     }
 
+        @Test
+        void healthQuotaAppliesToGetAndHeadBeforeDatabaseProbe() throws Exception {
+        when(rateLimiter.retryAfterSeconds(Quota.HEALTH, "127.0.0.1")).thenReturn(15L);
+
+        mockMvc.perform(get("/api/v1/health"))
+            .andExpect(status().isTooManyRequests())
+            .andExpect(header().string("Retry-After", "15"));
+        mockMvc.perform(head("/api/v1/health"))
+            .andExpect(status().isTooManyRequests());
+
+        verifyNoInteractions(databaseHealth);
+        }
+
+        @Test
+        void healthReturns503WhenRateLimitStorageIsUnavailable() throws Exception {
+        when(rateLimiter.retryAfterSeconds(Quota.HEALTH, "127.0.0.1"))
+            .thenThrow(new org.springframework.data.redis.RedisConnectionFailureException("unavailable"));
+
+        mockMvc.perform(get("/api/v1/health"))
+            .andExpect(status().isServiceUnavailable())
+            .andExpect(jsonPath("$.status").value(503));
+
+        verifyNoInteractions(databaseHealth);
+        }
+
     @Test
     void publicEndpointStillWorksWithInvalidToken() throws Exception {
         mockMvc.perform(get("/api/v1/health").header("Authorization", "Bearer invalid"))
@@ -75,6 +104,17 @@ class HealthControllerTest {
         for (String path : new String[] {"/v3/api-docs", "/v3/api-docs.yaml"}) {
             mockMvc.perform(get(path))
                     .andExpect(result -> assertThat(result.getResponse().getStatus()).isNotIn(401, 403));
+        }
+    }
+
+    @Test
+    void openApiVariantsShareOneQuota() throws Exception {
+        when(rateLimiter.retryAfterSeconds(Quota.OPENAPI, "127.0.0.1")).thenReturn(19L);
+
+        for (String path : new String[] {"/v3/api-docs", "/v3/api-docs.yaml", "/v3/api-docs/swagger-config"}) {
+            mockMvc.perform(get(path))
+                    .andExpect(status().isTooManyRequests())
+                    .andExpect(header().string("Retry-After", "19"));
         }
     }
 

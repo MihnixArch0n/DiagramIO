@@ -10,7 +10,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.diagramio.config.SecurityConfig;
-import com.diagramio.infrastructure.security.RedisLoginRateLimiter;
+import com.diagramio.infrastructure.security.RedisRateLimiter;
+import com.diagramio.infrastructure.security.RedisRateLimiter.Quota;
 import com.diagramio.domain.access.Caller;
 import com.diagramio.domain.access.ShareRole;
 import com.diagramio.domain.auth.AuthService;
@@ -43,7 +44,7 @@ class AuthControllerTest {
             Instant.parse("2026-10-26T10:00:00Z"));
 
     @MockitoBean
-    private RedisLoginRateLimiter loginRateLimiter;
+    private RedisRateLimiter rateLimiter;
 
     @Autowired
     private MockMvc mockMvc;
@@ -59,7 +60,7 @@ class AuthControllerTest {
 
     @Test
     void loginQuotaExceededReturns429WithoutCallingAuthService() throws Exception {
-        when(loginRateLimiter.retryAfterSeconds("127.0.0.1")).thenReturn(43L);
+        when(rateLimiter.retryAfterSeconds(Quota.LOGIN, "127.0.0.1")).thenReturn(43L);
         mockMvc.perform(json(post("/api/v1/auth/login"), "{\"email\":\"uet@gmail.com\",\"password\":\"wrong\"}"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
@@ -72,7 +73,7 @@ class AuthControllerTest {
 
     @Test
     void redisUnavailableRejectsLoginWith503WithoutCallingAuthService() throws Exception {
-        when(loginRateLimiter.retryAfterSeconds("127.0.0.1"))
+        when(rateLimiter.retryAfterSeconds(Quota.LOGIN, "127.0.0.1"))
                 .thenThrow(new org.springframework.data.redis.RedisConnectionFailureException("unavailable"));
         mockMvc.perform(json(post("/api/v1/auth/login"), "{\"email\":\"uet@gmail.com\",\"password\":\"wrong\"}"))
                 .andExpect(status().isServiceUnavailable())
@@ -82,6 +83,17 @@ class AuthControllerTest {
     }
 
     // ---- register ----
+
+        @Test
+        void registerQuotaExceededRejectsEvenMalformedInputBeforeCallingAuthService() throws Exception {
+        when(rateLimiter.retryAfterSeconds(Quota.REGISTER, "127.0.0.1")).thenReturn(12L);
+        mockMvc.perform(json(post("/api/v1/auth/register"), "{invalid"))
+            .andExpect(status().isTooManyRequests())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                .string("Retry-After", "12"))
+            .andExpect(jsonPath("$.status").value(429));
+        verify(authService, never()).register(any(), any(), any());
+        }
 
     @Test
     void registerReturns201WithoutPasswordHash() throws Exception {
@@ -166,6 +178,18 @@ class AuthControllerTest {
     }
 
     // ---- refresh-token ----
+
+    @Test
+    void refreshTokenQuotaRejectsBeforeTokenRotation() throws Exception {
+        when(rateLimiter.retryAfterSeconds(Quota.REFRESH_TOKEN, "127.0.0.1")).thenReturn(28L);
+
+        mockMvc.perform(json(post("/api/v1/auth/refresh-token"), "{\"refreshToken\":\"old\"}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Retry-After", "28"));
+
+        verify(authService, never()).refresh(any());
+    }
 
     @Test
     void refreshTokenReturnsNewTokens() throws Exception {

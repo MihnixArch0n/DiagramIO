@@ -2,7 +2,8 @@ package com.diagramio.api.share;
 
 import com.diagramio.api.GlobalExceptionHandler;
 import com.diagramio.config.SecurityConfig;
-import com.diagramio.infrastructure.security.RedisLoginRateLimiter;
+import com.diagramio.infrastructure.security.RedisRateLimiter;
+import com.diagramio.infrastructure.security.RedisRateLimiter.Quota;
 import com.diagramio.domain.access.Caller;
 import com.diagramio.domain.access.ShareRole;
 import com.diagramio.domain.diagram.DiagramData;
@@ -31,11 +32,14 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -47,7 +51,7 @@ class DiagramShareControllerTest {
     private static final Caller OWNER = Caller.user(UUID.fromString(USER));
 
     @MockitoBean
-    private RedisLoginRateLimiter loginRateLimiter;
+    private RedisRateLimiter rateLimiter;
 
     @Autowired
     private MockMvc mockMvc;
@@ -60,6 +64,31 @@ class DiagramShareControllerTest {
 
     private final UUID diagramId = UUID.randomUUID();
     private final UUID shareId = UUID.randomUUID();
+
+        @Test
+        void differentShareTokensAndHeadRequestsUseTheSameIpQuota() throws Exception {
+        when(rateLimiter.retryAfterSeconds(Quota.PUBLIC_SHARE, "127.0.0.1")).thenReturn(21L);
+
+        mockMvc.perform(get("/api/v1/shares/first"))
+            .andExpect(status().isTooManyRequests())
+            .andExpect(header().string("Retry-After", "21"));
+        mockMvc.perform(head("/api/v1/shares/second"))
+            .andExpect(status().isTooManyRequests());
+
+        verifyNoInteractions(shareService);
+        }
+
+        @Test
+        void unavailableRedisRejectsShareRequestBeforeLookup() throws Exception {
+        when(rateLimiter.retryAfterSeconds(Quota.PUBLIC_SHARE, "127.0.0.1"))
+            .thenThrow(new org.springframework.data.redis.RedisConnectionFailureException("unavailable"));
+
+        mockMvc.perform(get("/api/v1/shares/sample_token"))
+            .andExpect(status().isServiceUnavailable())
+            .andExpect(jsonPath("$.status").value(503));
+
+        verifyNoInteractions(shareService);
+        }
 
     @Test
     @DisplayName("GET /api/v1/shares/{token} là công khai (Public), không cần đăng nhập; data là object JSON")

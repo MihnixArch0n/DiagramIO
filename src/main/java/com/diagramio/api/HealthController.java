@@ -1,7 +1,11 @@
 package com.diagramio.api;
 
+import com.diagramio.api.dto.ErrorResponse;
 import com.diagramio.domain.DatabaseHealth;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -12,7 +16,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Trạng thái dịch vụ và kết nối CSDL: 200 nếu ổn, 503 nếu mất CSDL (Docker healthcheck dựa vào mã này). */
+/** Trạng thái dịch vụ và kết nối CSDL cho Docker healthcheck. */
 @RestController
 @RequestMapping("/api/v1/health")
 @Tag(name = "System", description = "Trạng thái dịch vụ")
@@ -28,7 +32,10 @@ public class HealthController {
     @GetMapping
     @Operation(summary = "Kiểm tra dịch vụ và kết nối CSDL")
     @ApiResponse(responseCode = "200", description = "Dịch vụ và CSDL hoạt động")
-    @ApiResponse(responseCode = "503", description = "Mất kết nối CSDL")
+        @ApiResponse(responseCode = "429", description = "At most 60 health requests per IP in a rolling 60-second window",
+            headers = @Header(name = "Retry-After", schema = @Schema(type = "integer")),
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+        @ApiResponse(responseCode = "503", description = "Mất kết nối CSDL hoặc Redis không khả dụng")
     public ResponseEntity<Map<String, String>> health() {
         boolean databaseUp = databaseHealth.isUp();
         String status = databaseUp ? "UP" : "DOWN";

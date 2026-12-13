@@ -48,10 +48,15 @@ public abstract class E2eTestBase {
     private org.springframework.data.redis.core.StringRedisTemplate redisTemplate;
 
     @org.junit.jupiter.api.BeforeEach
-    void resetLoginQuota() {
-        redisTemplate.delete("diagramio:ratelimit:login:127.0.0.1");
-        redisTemplate.delete("diagramio:ratelimit:login:0:0:0:0:0:0:0:1");
-        redisTemplate.delete("diagramio:ratelimit:login:::1");
+    void resetRateLimitQuotas() {
+        var keys = new ArrayList<String>();
+        for (String bucket : List.of("login", "register", "public-share", "public-diagram",
+            "refresh-token", "health", "openapi")) {
+            for (String ip : List.of("127.0.0.1", "0:0:0:0:0:0:0:1", "::1")) {
+                keys.add("diagramio:ratelimit:" + bucket + ":" + ip);
+            }
+        }
+        redisTemplate.delete(keys);
     }
 
     protected static final String API = "/api/v1";

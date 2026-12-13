@@ -1,6 +1,6 @@
 local key = KEYS[1]
 local window = 60000
-local limit = 5
+local limit = tonumber(ARGV[2])
 -- Redis time keeps the window consistent across application instances.
 local time = redis.call('TIME')
 local now = tonumber(time[1]) * 1000 + math.floor(tonumber(time[2]) / 1000)
