@@ -121,8 +121,11 @@ Mọi lỗi trả cùng một khung JSON:
 | 404 | Không tìm thấy sơ đồ, phiên bản, link, đường dẫn; token chia sẻ đã bị thu hồi |
 | 405 | Sai method HTTP (header `Allow` liệt kê method hợp lệ) |
 | 409 | Lệch `version` khi cập nhật hoặc lưu phiên bản; email hay username đã tồn tại |
+| 413 | Toàn bộ body của `POST`, `PUT` hoặc `PATCH` dưới `/api/v1` vượt 2 MiB + 64 KiB (2.162.688 byte), kể cả khi gửi chunked |
 | 415 | Sai `Content-Type` (API nhận `application/json`) |
 | 503 | `/health` khi mất kết nối CSDL |
+
+Giới hạn body được kiểm tra sau rate limiting và phân quyền ở tầng HTTP, nhưng trước khi Spring MVC đọc JSON. Request có `Content-Length` hợp lệ không cần đệm thêm; nếu không có, bộ lọc chỉ đọc tối đa giới hạn cộng một byte. Giới hạn riêng 2 MiB cho trường `data` và kiểm tra quyền trên từng sơ đồ vẫn nằm ở domain.
 
 ## 5. Cách chạy
 

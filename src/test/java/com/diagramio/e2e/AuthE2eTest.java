@@ -14,6 +14,9 @@ import org.junit.jupiter.api.Test;
 
 class AuthE2eTest extends E2eTestBase {
 
+    // Keep database uniqueness races within the separate five-request registration quota.
+    private static final int CONCURRENT_REGISTRATIONS = 5;
+
     // ------------------------------------------------------------------ register
 
     @Test
@@ -49,7 +52,7 @@ class AuthE2eTest extends E2eTestBase {
     @Test
     void registerConcurrentSameEmailOnlyOneSucceedsOthersGet409() throws Exception {
         String email = "race" + uniq() + "@e2e.test";
-        List<Res> results = concurrently(8, () -> register("r" + uniq(), email, PASSWORD));
+        List<Res> results = concurrently(CONCURRENT_REGISTRATIONS, () -> register("r" + uniq(), email, PASSWORD));
         assertOneCreatedRestConflict(results);
         assertStatus(login(email, PASSWORD), 200);
     }
@@ -57,7 +60,8 @@ class AuthE2eTest extends E2eTestBase {
     @Test
     void registerConcurrentSameUsernameOnlyOneSucceedsOthersGet409() throws Exception {
         String username = "race" + uniq();
-        List<Res> results = concurrently(8, () -> register(username, "r" + uniq() + "@e2e.test", PASSWORD));
+        List<Res> results = concurrently(CONCURRENT_REGISTRATIONS,
+            () -> register(username, "r" + uniq() + "@e2e.test", PASSWORD));
         assertOneCreatedRestConflict(results);
     }
 
