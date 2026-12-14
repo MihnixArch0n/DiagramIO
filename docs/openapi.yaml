@@ -56,6 +56,23 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Sai email hoặc mật khẩu
+        "429":
+          description: At most 5 login requests per IP in a rolling 60-second window
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Login rate limit storage unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
       security: []
       summary: "Đăng nhập bằng email/mật khẩu, cấp access token và refresh token"
       tags:
@@ -91,6 +108,7 @@ paths:
       - Auth
   /api/v1/auth/refresh-token:
     post:
+      description: At most 30 requests per IP in a rolling 60-second window.
       operationId: refreshToken
       requestBody:
         content:
@@ -117,6 +135,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: "Refresh token sai, hết hạn hoặc đã dùng"
+        "429":
+          $ref: "#/components/responses/RateLimitExceeded"
+        "503":
+          $ref: "#/components/responses/RateLimitUnavailable"
       security: []
       summary: Đổi refresh token lấy cặp token mới (token cũ bị thu hồi)
       tags:
@@ -150,6 +172,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Email hoặc username đã tồn tại
+        "429":
+          $ref: "#/components/responses/RateLimitExceeded"
+        "503":
+          $ref: "#/components/responses/RateLimitUnavailable"
+      description: At most 5 registration requests per IP in a rolling 60-second window.
       security: []
       summary: Đăng ký tài khoản mới
       tags:
@@ -246,7 +273,7 @@ paths:
       - Diagrams
   /api/v1/diagrams/public:
     get:
-      description: Không cần đăng nhập.
+      description: Without a valid access token, shares a rolling quota of 30 requests per IP per 60 seconds with diagram details.
       operationId: getPublicDiagrams
       parameters:
       - in: query
@@ -282,6 +309,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Chưa đăng nhập
+        "429":
+          $ref: "#/components/responses/RateLimitExceeded"
+        "503":
+          $ref: "#/components/responses/RateLimitUnavailable"
       security: []
       summary: Danh sách sơ đồ công khai
       tags:
@@ -331,7 +362,7 @@ paths:
       - Diagrams
     get:
       description: "Sơ đồ công khai: ai cũng xem được. Riêng tư: owner hoặc người\
-        \ có link chia sẻ (view/edit)."
+        \ có link chia sẻ (view/edit). Without a valid access token, shares a rolling quota of 30 requests per IP per 60 seconds with the public list."
       operationId: getById
       parameters:
       - in: path
@@ -371,6 +402,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Không tìm thấy sơ đồ
+        "429":
+          $ref: "#/components/responses/RateLimitExceeded"
+        "503":
+          $ref: "#/components/responses/RateLimitUnavailable"
       summary: Chi tiết sơ đồ kèm data
       tags:
       - Diagrams
@@ -826,6 +861,7 @@ paths:
       - Diagram versions
   /api/v1/health:
     get:
+      description: At most 60 requests per IP in a rolling 60-second window, shared with HEAD.
       operationId: health
       responses:
         "200":
@@ -836,14 +872,24 @@ paths:
                 additionalProperties:
                   type: string
           description: Dịch vụ và CSDL hoạt động
+        "429":
+          $ref: "#/components/responses/RateLimitExceeded"
         "503":
+          description: Mất kết nối CSDL hoặc Redis không khả dụng
           content:
-            '*/*':
+            application/json:
               schema:
-                type: object
-                additionalProperties:
-                  type: string
-          description: Mất kết nối CSDL
+                anyOf:
+                - $ref: "#/components/schemas/ErrorResponse"
+                - type: object
+                  required: [status, database]
+                  properties:
+                    status:
+                      type: string
+                      enum: [DOWN]
+                    database:
+                      type: string
+                      enum: [DOWN]
       security: []
       summary: Kiểm tra dịch vụ và kết nối CSDL
       tags:
@@ -851,7 +897,7 @@ paths:
   /api/v1/shares/{token}:
     get:
       description: Ai có token hợp lệ đều có thể xem cấu trúc sơ đồ và quyền tương
-        ứng (view/edit).
+        ứng (view/edit). At most 30 requests per IP in a rolling 60-second window, including invalid tokens.
       operationId: getSharedDiagram
       parameters:
       - in: path
@@ -872,6 +918,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Token không tồn tại hoặc đã bị thu hồi
+        "429":
+          $ref: "#/components/responses/RateLimitExceeded"
+        "503":
+          $ref: "#/components/responses/RateLimitUnavailable"
       security: []
       summary: Truy xuất thông tin và cấu trúc sơ đồ qua token chia sẻ
       tags:
@@ -927,6 +977,24 @@ paths:
       tags:
       - Users
 components:
+  responses:
+    RateLimitExceeded:
+      description: Request quota exceeded
+      headers:
+        Retry-After:
+          description: Seconds until the next request is allowed
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    RateLimitUnavailable:
+      description: Rate limit storage unavailable
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
   schemas:
     ChangePasswordRequest:
       type: object

@@ -35,8 +35,28 @@ public abstract class E2eTestBase {
     @ServiceConnection
     public static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine");
 
+    @ServiceConnection(name = "redis")
+    public static final org.testcontainers.containers.GenericContainer<?> redis =
+            new org.testcontainers.containers.GenericContainer<>("redis:8-alpine").withExposedPorts(6379);
+
     static {
         postgres.start();
+        redis.start();
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.data.redis.core.StringRedisTemplate redisTemplate;
+
+    @org.junit.jupiter.api.BeforeEach
+    void resetRateLimitQuotas() {
+        var keys = new ArrayList<String>();
+        for (String bucket : List.of("login", "register", "public-share", "public-diagram",
+            "refresh-token", "health", "openapi")) {
+            for (String ip : List.of("127.0.0.1", "0:0:0:0:0:0:0:1", "::1")) {
+                keys.add("diagramio:ratelimit:" + bucket + ":" + ip);
+            }
+        }
+        redisTemplate.delete(keys);
     }
 
     protected static final String API = "/api/v1";

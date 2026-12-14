@@ -3,6 +3,7 @@ package com.diagramio.api.diagram;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -28,6 +29,8 @@ import com.diagramio.domain.exception.ForbiddenException;
 import com.diagramio.domain.exception.OptimisticLockConflictException;
 import com.diagramio.domain.share.ShareService;
 import com.diagramio.infrastructure.security.JwtTokenProvider;
+import com.diagramio.infrastructure.security.RedisRateLimiter;
+import com.diagramio.infrastructure.security.RedisRateLimiter.Quota;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -47,6 +50,9 @@ class DiagramControllerTest {
     private static final UUID DIAGRAM_ID = UUID.randomUUID();
     // Data sent in request is a JSON object; controller converts to a compact string before domain
     private static final String SENT_DATA = "{\"nodes\":[],\"edges\":[]}";
+
+    @MockitoBean
+        private RedisRateLimiter rateLimiter;
 
     @Autowired
     private MockMvc mockMvc;
@@ -223,6 +229,32 @@ class DiagramControllerTest {
                 .andExpect(jsonPath("$.content[0].id").value(DIAGRAM_ID.toString()))
                 .andExpect(jsonPath("$.content[0].title").value("Public Diagram"))
                 .andExpect(jsonPath("$.content[0].data").doesNotExist());
+    }
+
+    @Test
+    void publicListAndDetailShareQuotaAndRejectInvalidJwtBeforeShareLookup() throws Exception {
+        when(rateLimiter.retryAfterSeconds(Quota.PUBLIC_DIAGRAM, "127.0.0.1")).thenReturn(17L);
+
+        mockMvc.perform(get("/api/v1/diagrams/public"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "17"));
+        mockMvc.perform(get("/api/v1/diagrams/{id}", DIAGRAM_ID)
+                        .header("Authorization", "Bearer invalid")
+                        .header("X-Share-Token", "invalid"))
+                .andExpect(status().isTooManyRequests());
+
+        verifyNoInteractions(diagramQueryService, shareService);
+    }
+
+    @Test
+    void validJwtBypassesPublicDiagramQuota() throws Exception {
+        when(jwtTokenProvider.parseUserId("valid")).thenReturn(Optional.of(USER_ID));
+        when(diagramQueryService.getDiagramById(DIAGRAM_ID, Caller.user(USER_ID))).thenReturn(diagram());
+
+        mockMvc.perform(get("/api/v1/diagrams/{id}", DIAGRAM_ID).header("Authorization", "Bearer valid"))
+                .andExpect(status().isOk());
+
+        verifyNoInteractions(rateLimiter);
     }
 
     private Diagram diagram() {

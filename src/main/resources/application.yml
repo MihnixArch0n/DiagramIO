@@ -26,12 +26,25 @@ spring:
   flyway:
     enabled: true
 
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      connect-timeout: 2s
+      timeout: 2s
+      repositories:
+        enabled: false
+
   docker:
     compose:
       start:
-        arguments: "postgres"
+        arguments:
+          - postgres
+          - redis
 
 server:
+  # Direct access: do not trust client-supplied forwarded headers for the login IP quota.
+  forward-headers-strategy: none
   compression:
     enabled: true
     min-response-size: 1024
@@ -43,7 +56,6 @@ server:
       - text/css
       - text/javascript
       - application/javascript
-  forward-headers-strategy: framework
 
 springdoc:
   writer-with-order-by-keys: true

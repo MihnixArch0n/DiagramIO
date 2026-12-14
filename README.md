@@ -132,19 +132,34 @@ Chạy toàn bộ bằng Docker:
 
 ```bash
 cp .env.example .env            # đổi mật khẩu, JWT_SECRET, cổng nếu cần
-docker compose up -d --build    # build image app, chạy PostgreSQL và app
+docker compose up -d --build    # build image app, chạy PostgreSQL, Redis và app
 ```
 
 App chạy ở `http://localhost:8080` (đổi bằng `APP_PORT`). Flyway tự tạo bảng và tài khoản mẫu `uet@gmail.com` / `uet123456` ở lần chạy đầu. Container app có healthcheck gọi `/api/v1/health`.
 
-Chạy app từ IDE hoặc `./gradlew bootRun` khi đang phát triển: Nhờ tích hợp `spring-boot-docker-compose`, Spring Boot sẽ tự động quét `docker-compose.yml`, khởi động container PostgreSQL và tự động cấu hình kết nối CSDL (Service Connection) mà không cần bật CSDL thủ công hay cấu hình file `.env`. Hai cách chạy dùng chung cổng 8080, không chạy cùng lúc.
+Chạy app từ IDE hoặc `./gradlew bootRun` khi đang phát triển: Nhờ tích hợp `spring-boot-docker-compose`, Spring Boot sẽ tự động quét `docker-compose.yml`, khởi động container PostgreSQL, Redis và tự động cấu hình kết nối (Service Connection) mà không cần bật CSDL thủ công hay cấu hình file `.env`. Hai cách chạy dùng chung cổng 8080, không chạy cùng lúc.
 
 | Biến trong `.env` | Ý nghĩa |
 |---|---|
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Tài khoản và tên CSDL; mật khẩu chỉ có tác dụng ở lần đầu tạo volume |
 | `POSTGRES_PORT`, `APP_PORT` | Cổng mở ra máy cho CSDL và app |
 | `SPRING_DATASOURCE_*` | Kết nối CSDL khi chạy app từ IDE |
+| `REDIS_HOST`, `REDIS_PORT` | Redis khi chạy app trên host, mặc định `localhost:6379`; Compose dùng `redis:6379` bên trong mạng Docker |
 | `JWT_SECRET` | Khóa ký JWT, ít nhất 32 ký tự; bắt buộc đổi khi triển khai thật |
+
+Redis áp dụng quota theo IP trong bất kỳ 60 giây liên tiếp nào (sliding window):
+
+| API | Quota theo IP |
+|---|---|
+| `POST /api/v1/auth/login` | 5 request |
+| `POST /api/v1/auth/register` | 5 request, riêng với login |
+| `POST /api/v1/auth/refresh-token` | 30 request, riêng với login và đăng ký |
+| `GET /api/v1/shares/{token}` | 30 request, dùng chung cho mọi token |
+| `GET /api/v1/diagrams/public` và `GET /api/v1/diagrams/{id}` | Chung 30 request nếu không có JWT hợp lệ |
+| `GET /api/v1/health` | 60 request |
+| `GET /v3/api-docs`, `GET /v3/api-docs.yaml` và các route con của `/v3/api-docs` | Chung 60 request |
+
+Các lượt được chuyển tiếp đều tính vào quota, kể cả body hoặc token không hợp lệ. `HEAD` dùng chung quota với `GET` tương ứng. Lượt bị chặn trả `429` kèm `Retry-After` (giây) và không kéo dài cửa sổ. Nếu Redis không khả dụng, các request cần kiểm tra quota trả `503`, kể cả healthcheck. Swagger UI (trang và tệp tĩnh) và CRUD đã xác thực không bị giới hạn. IP lấy từ kết nối đến ứng dụng; nếu triển khai sau proxy, cần cấu hình hạ tầng tin cậy để không gộp mọi client vào IP proxy. Chưa bật cache.
 
 Thử nhanh bằng `curl`:
 
