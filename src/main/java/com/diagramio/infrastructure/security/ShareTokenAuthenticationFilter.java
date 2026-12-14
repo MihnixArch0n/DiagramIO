@@ -38,17 +38,20 @@ public class ShareTokenAuthenticationFilter extends OncePerRequestFilter {
         String token = request.getHeader(HEADER);
         if (token != null && !token.isBlank()) {
             shareService.resolveShareToken(token).ifPresent(share -> {
-                Caller caller = new Caller(currentUserId(), share.sharedDiagramId(), share.shareRole());
-                SecurityContextHolder.getContext().setAuthentication(
-                        new UsernamePasswordAuthenticationToken(caller, null, List.of()));
+                Authentication current = SecurityContextHolder.getContext().getAuthentication();
+                Caller caller = new Caller(currentUserId(current), share.sharedDiagramId(), share.shareRole());
+                var combined = new UsernamePasswordAuthenticationToken(caller, null, List.of());
+                if (current != null) {
+                    combined.setDetails(current.getDetails());
+                }
+                SecurityContextHolder.getContext().setAuthentication(combined);
             });
         }
         chain.doFilter(request, response);
     }
 
     /** userId do filter JWT đặt vào trước đó (principal Caller.user), null nếu chưa đăng nhập. */
-    private static UUID currentUserId() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    private static UUID currentUserId(Authentication authentication) {
         return authentication != null && authentication.getPrincipal() instanceof Caller caller
                 ? caller.userId()
                 : null;

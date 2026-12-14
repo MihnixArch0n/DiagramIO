@@ -24,6 +24,9 @@ services:
   redis:
     image: redis:8-alpine
     restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "always"]
+    volumes:
+      - redis_data:/data
     ports:
       - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     healthcheck:
@@ -70,6 +73,7 @@ services:
 
 volumes:
   postgres_data:
+  redis_data:
   app_blobs:
 
 networks:

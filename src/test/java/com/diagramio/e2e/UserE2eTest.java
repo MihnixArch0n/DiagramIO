@@ -88,6 +88,7 @@ class UserE2eTest extends E2eTestBase {
         Res r = patch(API + "/users/me/password").bearer(a.accessToken())
                 .json(obj("currentPassword", PASSWORD, "newPassword", newPw)).send();
         assertStatus(r, 204);
+            assertError(get(API + "/users/me").bearer(a.accessToken()).send(), 401);
         assertError(login(a.email(), PASSWORD), 401);
         assertStatus(login(a.email(), newPw), 200);
     }
@@ -99,6 +100,7 @@ class UserE2eTest extends E2eTestBase {
                 .json(obj("currentPassword", "WrongOld123", "newPassword", "NewPassw0rd!9")).send();
         // README error table: "400 ... mật khẩu cũ sai"
         assertError(r, 400);
+        assertStatus(get(API + "/users/me").bearer(a.accessToken()).send(), 200);
         assertStatus(login(a.email(), PASSWORD), 200);
         assertError(login(a.email(), "NewPassw0rd!9"), 401);
     }

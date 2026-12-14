@@ -2,7 +2,8 @@ openapi: 3.1.0
 info:
   description: "REST API cho dịch vụ vẽ sơ đồ UML/ERD trực tuyến. Đăng nhập lấy access\
     \ token (bearerAuth), hoặc dùng token của link chia sẻ qua header X-Share-Token\
-    \ (shareToken) để xem/sửa sơ đồ được chia sẻ."
+    \ (shareToken) để xem/sửa sơ đồ được chia sẻ. Requests using a valid Bearer JWT\
+    \ can return 503 if revocation cannot be checked."
   title: DiagramIO API
   version: v1
 servers:
@@ -90,7 +91,7 @@ paths:
         required: true
       responses:
         "204":
-          description: Đã thu hồi refresh token
+          description: Đã đăng xuất
         "400":
           content:
             '*/*':
@@ -105,9 +106,15 @@ paths:
           description: Chưa đăng nhập (chỉ cầm token chia sẻ là chưa đủ)
         "413":
           $ref: "#/components/responses/RequestBodyTooLarge"
+        "503":
+          description: Access token revocation storage unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
       security:
       - bearerAuth: []
-      summary: Thu hồi refresh token hiện tại
+      summary: Thu hồi access JWT hiện tại và refresh token được gửi lên nếu thuộc tài khoản
       tags:
       - Auth
   /api/v1/auth/refresh-token:
@@ -978,7 +985,7 @@ paths:
         required: true
       responses:
         "204":
-          description: Đã đổi mật khẩu
+          description: Đã đổi mật khẩu và thu hồi access JWT đang dùng
         "400":
           content:
             '*/*':
@@ -993,6 +1000,12 @@ paths:
           description: Chưa đăng nhập (chỉ cầm token chia sẻ là chưa đủ)
         "413":
           $ref: "#/components/responses/RequestBodyTooLarge"
+        "503":
+          description: Access token revocation storage unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
       security:
       - bearerAuth: []
       summary: Đổi mật khẩu (yêu cầu mật khẩu cũ)

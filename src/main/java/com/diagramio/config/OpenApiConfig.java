@@ -2,6 +2,7 @@ package com.diagramio.config;
 
 import com.diagramio.api.CurrentUser;
 import com.diagramio.domain.access.Caller;
+import com.diagramio.domain.auth.AccessToken;
 import com.diagramio.infrastructure.security.RequestBodyLimitFilter;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -38,6 +39,7 @@ public class OpenApiConfig {
         // Caller và @CurrentUser do CallerArgumentResolver cấp từ token, không phải tham số client gửi
         SpringDocUtils.getConfig()
                 .addRequestWrapperToIgnore(Caller.class)
+                .addRequestWrapperToIgnore(AccessToken.class)
                 .addAnnotationsToIgnore(CurrentUser.class);
     }
 
@@ -49,7 +51,8 @@ public class OpenApiConfig {
                         .version("v1")
                         .description("REST API cho dịch vụ vẽ sơ đồ UML/ERD trực tuyến. "
                                 + "Đăng nhập lấy access token (bearerAuth), hoặc dùng token của link chia sẻ "
-                                + "qua header X-Share-Token (shareToken) để xem/sửa sơ đồ được chia sẻ."))
+                                + "qua header X-Share-Token (shareToken) để xem/sửa sơ đồ được chia sẻ. "
+                                + "Requests using a valid Bearer JWT can return 503 if revocation cannot be checked."))
                 // URL tương đối: Swagger UI gọi đúng host đang mở nó (máy dev, Docker, sau proxy),
                 // và docs/openapi.yaml xuất lại không phụ thuộc cổng đang chạy
                 .servers(List.of(new Server().url("/").description("Cùng host với Swagger UI")))

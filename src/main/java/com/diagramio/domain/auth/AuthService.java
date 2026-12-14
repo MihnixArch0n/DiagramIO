@@ -26,6 +26,7 @@ public class AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordHasher passwordHasher;
     private final TokenIssuer tokenIssuer;
+    private final AccessTokenDenylist denylist;
     private final TransactionRunner transactionRunner;
     private final Duration refreshTokenTtl;
     private final Clock clock;
@@ -34,6 +35,7 @@ public class AuthService {
                        RefreshTokenRepository refreshTokenRepository,
                        PasswordHasher passwordHasher,
                        TokenIssuer tokenIssuer,
+                       AccessTokenDenylist denylist,
                        TransactionRunner transactionRunner,
                        Duration refreshTokenTtl,
                        Clock clock) {
@@ -41,6 +43,7 @@ public class AuthService {
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordHasher = passwordHasher;
         this.tokenIssuer = tokenIssuer;
+        this.denylist = denylist;
         this.transactionRunner = transactionRunner;
         this.refreshTokenTtl = refreshTokenTtl;
         this.clock = clock;
@@ -84,14 +87,14 @@ public class AuthService {
     }
 
     /**
-     * Thu hồi refresh token được gửi lên, chỉ khi nó thuộc người đang đăng nhập.
-     * Token không tồn tại, đã thu hồi hoặc của người khác thì bỏ qua.
+        * Revoke the current access JWT; also revoke the supplied refresh token if owned by the caller.
      */
-    public void logout(UUID userId, String rawRefreshToken) {
+    public void logout(AccessToken accessToken, String rawRefreshToken) {
         refreshTokenRepository.findByTokenHash(hash(rawRefreshToken))
-                .filter(t -> t.userId().equals(userId))
+                .filter(t -> t.userId().equals(accessToken.userId()))
                 .filter(t -> !t.revoked())
                 .ifPresent(t -> refreshTokenRepository.save(t.revoke()));
+        denylist.revoke(accessToken);
     }
 
     private AuthTokens issueTokens(User user) {

@@ -8,6 +8,7 @@ import com.diagramio.api.auth.dto.TokenResponse;
 import com.diagramio.api.dto.ErrorResponse;
 import com.diagramio.api.user.dto.UserResponse;
 import com.diagramio.config.OpenApiConfig;
+import com.diagramio.domain.auth.AccessToken;
 import com.diagramio.domain.auth.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;
@@ -18,7 +19,6 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -92,14 +92,16 @@ public class AuthController {
 
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Thu hồi refresh token hiện tại")
-    @ApiResponse(responseCode = "204", description = "Đã thu hồi refresh token")
+        @Operation(summary = "Thu hồi access JWT hiện tại và refresh token được gửi lên nếu thuộc tài khoản")
+        @ApiResponse(responseCode = "204", description = "Đã đăng xuất")
     @ApiResponse(responseCode = "400", description = "Thiếu refresh token",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "Chưa đăng nhập (chỉ cầm token chia sẻ là chưa đủ)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "503", description = "Access token revocation storage unavailable",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
-    public void logout(@CurrentUser UUID userId, @Valid @RequestBody RefreshTokenRequest request) {
-        authService.logout(userId, request.refreshToken());
+        public void logout(@CurrentUser AccessToken accessToken, @Valid @RequestBody RefreshTokenRequest request) {
+                authService.logout(accessToken, request.refreshToken());
     }
 }

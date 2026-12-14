@@ -6,6 +6,7 @@ import com.diagramio.domain.exception.DomainException;
 import com.diagramio.domain.exception.ForbiddenException;
 import com.diagramio.domain.exception.InvalidInputException;
 import com.diagramio.domain.exception.NotFoundException;
+import com.diagramio.domain.exception.TokenRevocationUnavailableException;
 import com.diagramio.domain.exception.UnauthorizedException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
@@ -104,6 +105,7 @@ public class GlobalExceptionHandler {
             case NotFoundException _ -> HttpStatus.NOT_FOUND;
             case ForbiddenException _ -> HttpStatus.FORBIDDEN;
             case UnauthorizedException _ -> HttpStatus.UNAUTHORIZED;
+            case TokenRevocationUnavailableException _ -> HttpStatus.SERVICE_UNAVAILABLE;
             case ConflictException _ -> HttpStatus.CONFLICT;
             case InvalidInputException _ -> HttpStatus.BAD_REQUEST;
             case null -> HttpStatus.INTERNAL_SERVER_ERROR;

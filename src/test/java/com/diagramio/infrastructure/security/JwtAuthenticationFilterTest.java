@@ -4,8 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.diagramio.domain.access.Caller;
+import com.diagramio.domain.auth.AccessToken;
+import com.diagramio.domain.auth.AccessTokenDenylist;
+import com.diagramio.domain.exception.TokenRevocationUnavailableException;
 import com.diagramio.domain.user.User;
 import jakarta.servlet.FilterChain;
 import java.time.Clock;
@@ -26,8 +31,10 @@ class JwtAuthenticationFilterTest {
     private static final Instant NOW = Instant.parse("2026-10-26T10:00:00Z");
     private static final User USER = new User(UUID.randomUUID(), "uet", "uet@gmail.com", "hash", NOW);
 
-    private final JwtTokenProvider provider = providerAt(NOW);
-    private final JwtAuthenticationFilter filter = new JwtAuthenticationFilter(provider);
+        private final AccessTokenDenylist denylist = mock(AccessTokenDenylist.class);
+        private final JwtTokenProvider provider = providerAt(NOW);
+        private final JwtAuthenticationFilter filter = new JwtAuthenticationFilter(provider,
+            (request, response, status, message) -> response.sendError(status, message));
 
     @AfterEach
     void clearContext() {
@@ -41,6 +48,7 @@ class JwtAuthenticationFilterTest {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         assertThat(auth).isNotNull();
         assertThat(auth.getPrincipal()).isEqualTo(Caller.user(USER.id()));
+        assertThat(auth.getDetails()).isInstanceOf(AccessToken.class);
         assertThat(auth.isAuthenticated()).isTrue();
         verify(chain).doFilter(any(), any());
     }
@@ -78,6 +86,21 @@ class JwtAuthenticationFilterTest {
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
     }
 
+    @Test
+    void unavailableDenylistDoesNotAllowAuthenticationOrContinueTheChain() throws Exception {
+        when(denylist.isRevoked(any())).thenThrow(new TokenRevocationUnavailableException());
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/users/me");
+        request.addHeader("Authorization", "Bearer " + provider.issueAccessToken(USER));
+        var response = new MockHttpServletResponse();
+        FilterChain chain = mock(FilterChain.class);
+
+        filter.doFilter(request, response, chain);
+
+        assertThat(response.getStatus()).isEqualTo(503);
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        verifyNoInteractions(chain);
+    }
+
     private FilterChain runFilter(String authorizationHeader) throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/users/me");
         if (authorizationHeader != null) {
@@ -88,7 +111,7 @@ class JwtAuthenticationFilterTest {
         return chain;
     }
 
-    private static JwtTokenProvider providerAt(Instant now) {
-        return new JwtTokenProvider(new JwtProperties(SECRET, 15, 7), Clock.fixed(now, ZoneOffset.UTC));
+    private JwtTokenProvider providerAt(Instant now) {
+        return new JwtTokenProvider(new JwtProperties(SECRET, 15, 7), Clock.fixed(now, ZoneOffset.UTC), denylist);
     }
 }
