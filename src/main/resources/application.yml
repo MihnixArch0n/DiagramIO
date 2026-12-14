@@ -7,6 +7,14 @@ spring:
     virtual:
       enabled: true
 
+  mvc:
+    formcontent:
+      # The JSON API must not parse form bodies before the security chain.
+      filter:
+        enabled: false
+      putfilter:
+        enabled: false
+
   datasource:
     # Default PostgreSQL configuration
     url: jdbc:postgresql://localhost:5432/diagram_app

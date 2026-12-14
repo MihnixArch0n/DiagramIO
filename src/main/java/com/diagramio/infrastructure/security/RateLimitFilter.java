@@ -32,9 +32,9 @@ public final class RateLimitFilter extends OncePerRequestFilter {
     private static final RequestMatcher DIAGRAM_HEAD = PATHS.matcher(HttpMethod.HEAD, "/api/v1/diagrams/{id}");
 
     private final RedisRateLimiter limiter;
-    private final ErrorWriter errorWriter;
+    private final SecurityErrorWriter errorWriter;
 
-    public RateLimitFilter(RedisRateLimiter limiter, ErrorWriter errorWriter) {
+    public RateLimitFilter(RedisRateLimiter limiter, SecurityErrorWriter errorWriter) {
         this.limiter = limiter;
         this.errorWriter = errorWriter;
     }
@@ -97,11 +97,5 @@ public final class RateLimitFilter extends OncePerRequestFilter {
 
     private static RequestMatcher reads(String pattern) {
         return new OrRequestMatcher(PATHS.matcher(HttpMethod.GET, pattern), PATHS.matcher(HttpMethod.HEAD, pattern));
-    }
-
-    @FunctionalInterface
-    public interface ErrorWriter {
-        void write(HttpServletRequest request, HttpServletResponse response, int status, String message)
-                throws IOException;
     }
 }

@@ -32,9 +32,11 @@ class AuthServiceTest {
     private static final Instant NOW = Instant.parse("2026-10-22T10:00:00Z");
     private static final User USER = new User(UUID.randomUUID(), "uet", "uet@gmail.com", "hashed:secret",
             NOW.minus(Duration.ofDays(30)));
+        private static final AccessToken ACCESS = new AccessToken(USER.id(), "fingerprint", NOW.plusSeconds(60));
 
     private UserRepository userRepository;
     private RefreshTokenRepository refreshTokenRepository;
+        private final AccessTokenDenylist denylist = mock(AccessTokenDenylist.class);
     private AuthService authService;
 
     // Runner giả: chạy thẳng khối code, đồng thời ghi lại để kiểm tra transaction được dùng đúng chỗ
@@ -70,7 +72,7 @@ class AuthServiceTest {
             }
         };
         TokenIssuer tokenIssuer = user -> "access-for-" + user.username();
-        authService = new AuthService(userRepository, refreshTokenRepository, passwordHasher, tokenIssuer,
+        authService = new AuthService(userRepository, refreshTokenRepository, passwordHasher, tokenIssuer, denylist,
                 recordingTransaction, Duration.ofDays(7), Clock.fixed(NOW, ZoneOffset.UTC));
 
         when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -216,30 +218,34 @@ class AuthServiceTest {
     void logoutRevokesOwnToken() {
         RefreshToken stored = storedToken("my-token", NOW.plusSeconds(60), false);
 
-        authService.logout(USER.id(), "my-token");
+        authService.logout(ACCESS, "my-token");
 
         ArgumentCaptor<RefreshToken> saved = ArgumentCaptor.forClass(RefreshToken.class);
         verify(refreshTokenRepository).save(saved.capture());
         assertThat(saved.getValue().id()).isEqualTo(stored.id());
         assertThat(saved.getValue().revoked()).isTrue();
+        verify(denylist).revoke(ACCESS);
     }
 
     @Test
     void logoutIgnoresTokenOfAnotherUser() {
         storedToken("my-token", NOW.plusSeconds(60), false);
 
-        authService.logout(UUID.randomUUID(), "my-token");
+        AccessToken other = new AccessToken(UUID.randomUUID(), "other-fingerprint", NOW.plusSeconds(60));
+        authService.logout(other, "my-token");
 
         verify(refreshTokenRepository, never()).save(any());
+        verify(denylist).revoke(other);
     }
 
     @Test
-    void logoutWithUnknownTokenDoesNothing() {
+    void logoutWithUnknownRefreshTokenStillRevokesCurrentAccessToken() {
         when(refreshTokenRepository.findByTokenHash(any())).thenReturn(Optional.empty());
 
-        authService.logout(USER.id(), "made-up");
+        authService.logout(ACCESS, "made-up");
 
         verify(refreshTokenRepository, never()).save(any());
+        verify(denylist).revoke(ACCESS);
     }
 
     private RefreshToken storedToken(String rawToken, Instant expiresAt, boolean revoked) {

@@ -18,6 +18,7 @@ import com.diagramio.api.GlobalExceptionHandler;
 import com.diagramio.config.SecurityConfig;
 import com.diagramio.domain.access.Caller;
 import com.diagramio.domain.access.ShareRole;
+import com.diagramio.domain.auth.AccessToken;
 import com.diagramio.domain.diagram.Diagram;
 import com.diagramio.domain.diagram.DiagramCommandService;
 import com.diagramio.domain.diagram.DiagramData;
@@ -31,6 +32,7 @@ import com.diagramio.domain.share.ShareService;
 import com.diagramio.infrastructure.security.JwtTokenProvider;
 import com.diagramio.infrastructure.security.RedisRateLimiter;
 import com.diagramio.infrastructure.security.RedisRateLimiter.Quota;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -248,7 +250,8 @@ class DiagramControllerTest {
 
     @Test
     void validJwtBypassesPublicDiagramQuota() throws Exception {
-        when(jwtTokenProvider.parseUserId("valid")).thenReturn(Optional.of(USER_ID));
+        when(jwtTokenProvider.authenticate("valid"))
+                .thenReturn(Optional.of(new AccessToken(USER_ID, "fingerprint", Instant.MAX)));
         when(diagramQueryService.getDiagramById(DIAGRAM_ID, Caller.user(USER_ID))).thenReturn(diagram());
 
         mockMvc.perform(get("/api/v1/diagrams/{id}", DIAGRAM_ID).header("Authorization", "Bearer valid"))

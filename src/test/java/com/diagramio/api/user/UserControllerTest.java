@@ -15,6 +15,7 @@ import com.diagramio.config.SecurityConfig;
 import com.diagramio.infrastructure.security.RedisRateLimiter;
 import com.diagramio.domain.access.Caller;
 import com.diagramio.domain.access.ShareRole;
+import com.diagramio.domain.auth.AccessToken;
 import com.diagramio.domain.exception.InvalidInputException;
 import com.diagramio.domain.user.User;
 import com.diagramio.domain.user.UserService;
@@ -39,6 +40,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 class UserControllerTest {
 
     private static final UUID USER_ID = UUID.randomUUID();
+    private static final AccessToken ACCESS = new AccessToken(USER_ID, "fingerprint", Instant.MAX);
     private static final User USER = new User(USER_ID, "uet", "uet@gmail.com", "$2a$10$hash",
             Instant.parse("2026-01-01T00:00:00Z"));
 
@@ -61,7 +63,7 @@ class UserControllerTest {
 
     @Test
     void meWithValidBearerTokenGoesThroughJwtFilter() throws Exception {
-        when(jwtTokenProvider.parseUserId("valid-token")).thenReturn(Optional.of(USER_ID));
+        when(jwtTokenProvider.authenticate("valid-token")).thenReturn(Optional.of(ACCESS));
         when(userService.getById(USER_ID)).thenReturn(USER);
 
         mockMvc.perform(get("/api/v1/users/me").header("Authorization", "Bearer valid-token"))
@@ -81,7 +83,7 @@ class UserControllerTest {
 
     @Test
     void meWithoutBearerPrefixReturns401() throws Exception {
-        when(jwtTokenProvider.parseUserId("valid-token")).thenReturn(Optional.of(USER_ID));
+        when(jwtTokenProvider.authenticate("valid-token")).thenReturn(Optional.of(ACCESS));
 
         mockMvc.perform(get("/api/v1/users/me").header("Authorization", "valid-token"))
                 .andExpect(status().isUnauthorized());
@@ -115,7 +117,7 @@ class UserControllerTest {
                         .content("{\"currentPassword\":\"uet123456\",\"newPassword\":\"newpass123\"}"))
                 .andExpect(status().isNoContent());
 
-        verify(userService).changePassword(USER_ID, "uet123456", "newpass123");
+        verify(userService).changePassword(ACCESS, "uet123456", "newpass123");
     }
 
     @Test
@@ -167,7 +169,9 @@ class UserControllerTest {
     }
 
     private static RequestPostProcessor loggedIn() {
-        return authentication(new UsernamePasswordAuthenticationToken(USER_ID, null, List.of()));
+        var token = new UsernamePasswordAuthenticationToken(USER_ID, null, List.of());
+        token.setDetails(ACCESS);
+        return authentication(token);
     }
 
     /** Chỉ cầm link chia sẻ (filter X-Share-Token đặt principal là Caller, không có userId). */

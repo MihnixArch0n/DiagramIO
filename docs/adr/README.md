@@ -14,3 +14,4 @@ All records follow Michael Nygard's format and are maintained in English.
 | [0005](0005-export-bulkhead-backpressure.md) | Export Bulkhead and Bounded Queue | proposed | 2026-12-13 |
 | [0006](0006-export-circuit-breaker.md) | Circuit Breaker for Export Reads | proposed | 2026-12-13 |
 | [0007](0007-performance-observability.md) | Performance Tuning and Observability | proposed | 2026-12-13 |
+| [0008](0008-access-jwt-revocation.md) | Redis Access JWT Denylist | proposed | 2026-12-14 |

@@ -5,6 +5,7 @@ import com.diagramio.api.dto.ErrorResponse;
 import com.diagramio.api.user.dto.ChangePasswordRequest;
 import com.diagramio.api.user.dto.UserResponse;
 import com.diagramio.config.OpenApiConfig;
+import com.diagramio.domain.auth.AccessToken;
 import com.diagramio.domain.user.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -46,13 +47,15 @@ public class UserController {
     @PatchMapping("/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Đổi mật khẩu (yêu cầu mật khẩu cũ)")
-    @ApiResponse(responseCode = "204", description = "Đã đổi mật khẩu")
+    @ApiResponse(responseCode = "204", description = "Đã đổi mật khẩu và thu hồi access JWT đang dùng")
     @ApiResponse(responseCode = "400", description = "Mật khẩu cũ sai hoặc mật khẩu mới ngoài 8-72 ký tự",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "Chưa đăng nhập (chỉ cầm token chia sẻ là chưa đủ)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    public void changePassword(@CurrentUser UUID userId,
+        @ApiResponse(responseCode = "503", description = "Access token revocation storage unavailable",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    public void changePassword(@CurrentUser AccessToken accessToken,
                                @Valid @RequestBody ChangePasswordRequest request) {
-        userService.changePassword(userId, request.currentPassword(), request.newPassword());
+        userService.changePassword(accessToken, request.currentPassword(), request.newPassword());
     }
 }

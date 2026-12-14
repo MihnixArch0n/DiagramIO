@@ -1,6 +1,7 @@
 package com.diagramio.api;
 
 import com.diagramio.domain.access.Caller;
+import com.diagramio.domain.auth.AccessToken;
 import com.diagramio.domain.exception.UnauthorizedException;
 import java.util.UUID;
 import org.springframework.core.MethodParameter;
@@ -25,16 +26,25 @@ public class CallerArgumentResolver implements HandlerMethodArgumentResolver {
 
     @Override
     public boolean supportsParameter(MethodParameter parameter) {
-        return parameter.getParameterType() == Caller.class
-                || (parameter.hasParameterAnnotation(CurrentUser.class) && parameter.getParameterType() == UUID.class);
+        Class<?> type = parameter.getParameterType();
+        return type == Caller.class
+                || (parameter.hasParameterAnnotation(CurrentUser.class)
+                        && (type == UUID.class || type == AccessToken.class));
     }
 
     @Override
     public Object resolveArgument(MethodParameter parameter, ModelAndViewContainer mavContainer,
                                   NativeWebRequest webRequest, WebDataBinderFactory binderFactory) {
-        Caller caller = currentCaller(SecurityContextHolder.getContext().getAuthentication());
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Caller caller = currentCaller(authentication);
         if (parameter.hasParameterAnnotation(CurrentUser.class)) {
             if (caller.userId() == null) {
+                throw new UnauthorizedException("Authentication required");
+            }
+            if (parameter.getParameterType() == AccessToken.class) {
+                if (authentication.getDetails() instanceof AccessToken token && caller.userId().equals(token.userId())) {
+                    return token;
+                }
                 throw new UnauthorizedException("Authentication required");
             }
             return caller.userId();

@@ -6,6 +6,8 @@ import com.diagramio.infrastructure.security.JwtAuthenticationFilter;
 import com.diagramio.infrastructure.security.JwtTokenProvider;
 import com.diagramio.infrastructure.security.RateLimitFilter;
 import com.diagramio.infrastructure.security.RedisRateLimiter;
+import com.diagramio.infrastructure.security.RequestBodyLimitFilter;
+import com.diagramio.infrastructure.security.SecurityErrorWriter;
 import com.diagramio.infrastructure.security.ShareTokenAuthenticationFilter;
 import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
@@ -24,6 +26,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 /**
@@ -57,13 +60,21 @@ public class SecurityConfig {
                                                    JwtTokenProvider jwtTokenProvider,
                                                    ShareService shareService,
                                                    JsonMapper jsonMapper,
-                                                                                                   RedisRateLimiter rateLimiter,
+                                                   RedisRateLimiter rateLimiter,
                                                    @Value("${DIAGRAMIO_MONITORING_TOKEN:}") String monitoringToken)
             throws Exception {
+        SecurityErrorWriter writeError = (request, response, code, message) -> {
+            HttpStatus status = HttpStatus.valueOf(code);
+            response.setStatus(code);
+            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            jsonMapper.writeValue(response.getOutputStream(), new ErrorResponse(Instant.now(), code,
+                    status.getReasonPhrase(), message, request.getRequestURI()));
+        };
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .exceptionHandling(e -> e.authenticationEntryPoint(jsonUnauthorizedEntryPoint(jsonMapper)))
+                .exceptionHandling(e -> e.authenticationEntryPoint(jsonUnauthorizedEntryPoint(writeError)))
                 .authorizeHttpRequests(auth -> auth
                         // Monitoring requires a dedicated random secret, not an ordinary user JWT.
                         .requestMatchers("/actuator/**").access((authentication, context) ->
@@ -72,17 +83,11 @@ public class SecurityConfig {
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/diagrams/*").permitAll()
                         .anyRequest().authenticated())
-                .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider),
+                .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider, writeError),
                         UsernamePasswordAuthenticationFilter.class)
-                .addFilterAfter(new RateLimitFilter(rateLimiter, (request, response, code, message) -> {
-                    HttpStatus status = HttpStatus.valueOf(code);
-                    response.setStatus(code);
-                    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                    response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-                    jsonMapper.writeValue(response.getOutputStream(), new ErrorResponse(Instant.now(), code,
-                            status.getReasonPhrase(), message, request.getRequestURI()));
-                }), JwtAuthenticationFilter.class)
-                .addFilterAfter(new ShareTokenAuthenticationFilter(shareService), RateLimitFilter.class);
+                .addFilterAfter(new RateLimitFilter(rateLimiter, writeError), JwtAuthenticationFilter.class)
+                .addFilterAfter(new ShareTokenAuthenticationFilter(shareService), RateLimitFilter.class)
+                .addFilterAfter(new RequestBodyLimitFilter(writeError), AuthorizationFilter.class);
         return http.build();
     }
 
@@ -95,14 +100,8 @@ public class SecurityConfig {
     }
 
     /** Trả 401 cùng khung JSON với GlobalExceptionHandler. */
-    private static AuthenticationEntryPoint jsonUnauthorizedEntryPoint(JsonMapper jsonMapper) {
-        return (request, response, exception) -> {
-            HttpStatus status = HttpStatus.UNAUTHORIZED;
-            response.setStatus(status.value());
-            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-            jsonMapper.writeValue(response.getOutputStream(), new ErrorResponse(Instant.now(), status.value(),
-                    status.getReasonPhrase(), "Authentication required", request.getRequestURI()));
-        };
+    private static AuthenticationEntryPoint jsonUnauthorizedEntryPoint(SecurityErrorWriter writeError) {
+        return (request, response, exception) ->
+                writeError.write(request, response, HttpStatus.UNAUTHORIZED.value(), "Authentication required");
     }
 }

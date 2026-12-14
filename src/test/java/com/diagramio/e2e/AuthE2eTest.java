@@ -14,6 +14,9 @@ import org.junit.jupiter.api.Test;
 
 class AuthE2eTest extends E2eTestBase {
 
+    // Keep database uniqueness races within the separate five-request registration quota.
+    private static final int CONCURRENT_REGISTRATIONS = 5;
+
     // ------------------------------------------------------------------ register
 
     @Test
@@ -49,7 +52,7 @@ class AuthE2eTest extends E2eTestBase {
     @Test
     void registerConcurrentSameEmailOnlyOneSucceedsOthersGet409() throws Exception {
         String email = "race" + uniq() + "@e2e.test";
-        List<Res> results = concurrently(8, () -> register("r" + uniq(), email, PASSWORD));
+        List<Res> results = concurrently(CONCURRENT_REGISTRATIONS, () -> register("r" + uniq(), email, PASSWORD));
         assertOneCreatedRestConflict(results);
         assertStatus(login(email, PASSWORD), 200);
     }
@@ -57,7 +60,8 @@ class AuthE2eTest extends E2eTestBase {
     @Test
     void registerConcurrentSameUsernameOnlyOneSucceedsOthersGet409() throws Exception {
         String username = "race" + uniq();
-        List<Res> results = concurrently(8, () -> register(username, "r" + uniq() + "@e2e.test", PASSWORD));
+        List<Res> results = concurrently(CONCURRENT_REGISTRATIONS,
+            () -> register(username, "r" + uniq() + "@e2e.test", PASSWORD));
         assertOneCreatedRestConflict(results);
     }
 
@@ -276,10 +280,13 @@ class AuthE2eTest extends E2eTestBase {
     // ------------------------------------------------------------------ logout
 
     @Test
-    void logoutAuthenticatedReturns204AndRevokesRefreshToken() {
+    void logoutAuthenticatedReturns204AndRevokesAccessAndRefreshTokens() {
         Actor a = registerAndLogin();
+        assertStatus(get(API + "/users/me").bearer(a.accessToken()).send(), 200);
         Res r = post(API + "/auth/logout").bearer(a.accessToken()).json(obj("refreshToken", a.refreshToken())).send();
         assertStatus(r, 204);
+        assertError(get(API + "/users/me").bearer(a.accessToken()).send(), 401);
+        assertStatus(get(API + "/health").bearer(a.accessToken()).send(), 200);
         Res refresh = post(API + "/auth/refresh-token").json(obj("refreshToken", a.refreshToken())).send();
         assertError(refresh, 401);
     }
@@ -310,6 +317,7 @@ class AuthE2eTest extends E2eTestBase {
         Actor a = registerAndLogin();
         Res r = post(API + "/auth/logout").bearer(a.accessToken()).json(obj()).send();
         assertError(r, 400);
+        assertStatus(get(API + "/users/me").bearer(a.accessToken()).send(), 200);
     }
 
     @Test
@@ -318,7 +326,8 @@ class AuthE2eTest extends E2eTestBase {
         Res second = login(a.email(), PASSWORD);
         String otherRefresh = second.json().path("refreshToken").asString();
         assertStatus(post(API + "/auth/logout").bearer(a.accessToken()).json(obj("refreshToken", a.refreshToken())).send(), 204);
-        // "revoke the current refresh token" - other sessions are untouched
+        assertError(get(API + "/users/me").bearer(a.accessToken()).send(), 401);
+        assertStatus(get(API + "/users/me").bearer(second.json().path("accessToken").asString()).send(), 200);
         assertStatus(post(API + "/auth/refresh-token").json(obj("refreshToken", otherRefresh)).send(), 200);
     }
 }

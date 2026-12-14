@@ -14,6 +14,7 @@ import com.diagramio.infrastructure.security.RedisRateLimiter;
 import com.diagramio.infrastructure.security.RedisRateLimiter.Quota;
 import com.diagramio.domain.access.Caller;
 import com.diagramio.domain.access.ShareRole;
+import com.diagramio.domain.auth.AccessToken;
 import com.diagramio.domain.auth.AuthService;
 import com.diagramio.domain.auth.AuthTokens;
 import com.diagramio.domain.exception.ConflictException;
@@ -40,6 +41,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 class AuthControllerTest {
 
     private static final UUID USER_ID = UUID.randomUUID();
+    private static final AccessToken ACCESS = new AccessToken(USER_ID, "fingerprint", Instant.MAX);
     private static final User USER = new User(USER_ID, "minh", "minh@gmail.com", "$2a$10$hash",
             Instant.parse("2026-10-26T10:00:00Z"));
 
@@ -222,7 +224,7 @@ class AuthControllerTest {
         mockMvc.perform(json(post("/api/v1/auth/logout"), "{\"refreshToken\":\"rt\"}").with(loggedIn()))
                 .andExpect(status().isNoContent());
 
-        verify(authService).logout(USER_ID, "rt");
+        verify(authService).logout(ACCESS, "rt");
     }
 
     @Test
@@ -247,7 +249,9 @@ class AuthControllerTest {
 
     /** Giả lập người đã đăng nhập như filter JWT sẽ làm: principal là id người dùng. */
     private static RequestPostProcessor loggedIn() {
-        return authentication(new UsernamePasswordAuthenticationToken(USER_ID, null, List.of()));
+        var token = new UsernamePasswordAuthenticationToken(USER_ID, null, List.of());
+        token.setDetails(ACCESS);
+        return authentication(token);
     }
 
     /** Chỉ cầm link chia sẻ (filter X-Share-Token đặt principal là Caller, không có userId). */

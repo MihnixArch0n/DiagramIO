@@ -76,9 +76,9 @@ Mọi endpoint có tiền tố `/api/v1`. Đặc tả đầy đủ (request, res
 | Xác thực | POST | `/auth/register` | Đăng ký tài khoản | Công khai |
 | | POST | `/auth/login` | Đăng nhập, nhận access token và refresh token | Công khai |
 | | POST | `/auth/refresh-token` | Đổi refresh token lấy cặp token mới | Công khai |
-| | POST | `/auth/logout` | Thu hồi refresh token | Đăng nhập |
+| | POST | `/auth/logout` | Thu hồi access JWT đang dùng và refresh token gửi lên nếu thuộc tài khoản | Đăng nhập |
 | | GET | `/users/me` | Thông tin cá nhân | Đăng nhập |
-| | PATCH | `/users/me/password` | Đổi mật khẩu, cần mật khẩu cũ | Đăng nhập |
+| | PATCH | `/users/me/password` | Đổi mật khẩu và thu hồi access JWT đang dùng, cần mật khẩu cũ | Đăng nhập |
 | Sơ đồ | GET | `/diagrams` | Sơ đồ của tôi: lọc theo loại, tìm theo tên, phân trang | Đăng nhập |
 | | POST | `/diagrams` | Tạo sơ đồ mới | Đăng nhập |
 | | GET | `/diagrams/public` | Danh sách sơ đồ công khai | Công khai |
@@ -121,8 +121,13 @@ Mọi lỗi trả cùng một khung JSON:
 | 404 | Không tìm thấy sơ đồ, phiên bản, link, đường dẫn; token chia sẻ đã bị thu hồi |
 | 405 | Sai method HTTP (header `Allow` liệt kê method hợp lệ) |
 | 409 | Lệch `version` khi cập nhật hoặc lưu phiên bản; email hay username đã tồn tại |
+| 413 | Toàn bộ body của `POST`, `PUT` hoặc `PATCH` dưới `/api/v1` vượt 2 MiB + 64 KiB (2.162.688 byte), kể cả khi gửi chunked |
 | 415 | Sai `Content-Type` (API nhận `application/json`) |
-| 503 | `/health` khi mất kết nối CSDL |
+| 503 | `/health` khi mất kết nối CSDL; Redis không khả dụng khi kiểm tra quota hoặc kiểm tra/thu hồi access JWT |
+
+Giới hạn body được kiểm tra sau rate limiting và phân quyền ở tầng HTTP, nhưng trước khi Spring MVC đọc JSON. Request có `Content-Length` hợp lệ không cần đệm thêm; nếu không có, bộ lọc chỉ đọc tối đa giới hạn cộng một byte. Giới hạn riêng 2 MiB cho trường `data` và kiểm tra quyền trên từng sơ đồ vẫn nằm ở domain.
+
+Redis lưu dấu băm của chữ ký access JWT đã thu hồi đến khi token hết hạn, không lưu JWT gốc. API cần tài khoản trả `401` khi dùng lại JWT đó. Đổi mật khẩu chỉ thu hồi JWT đang dùng; các JWT khác và refresh token không bị thu hồi bởi thao tác này. Nếu Redis không kiểm tra được JWT hợp lệ, API trả `503` thay vì cho phép dùng JWT. Docker Compose lưu Redis bằng AOF trên volume `redis_data`; không xóa volume hoặc cấu hình eviction cho kho thu hồi đang dùng.
 
 ## 5. Cách chạy
 

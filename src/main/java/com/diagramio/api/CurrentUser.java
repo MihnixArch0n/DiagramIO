@@ -10,6 +10,7 @@ import java.lang.annotation.Target;
  * Đánh dấu tham số {@code UUID} của controller nhận id người dùng đã đăng nhập.
  * Endpoint cần tài khoản (thông tin cá nhân, sơ đồ của tôi, tạo sơ đồ, quản lý link) dùng tham số này:
  * khách hoặc người chỉ cầm token chia sẻ sẽ nhận 401. Do {@link CallerArgumentResolver} cung cấp.
+ * {@code AccessToken} parameters receive verified JWT metadata for session revocation.
  */
 @Documented
 @Target(ElementType.PARAMETER)

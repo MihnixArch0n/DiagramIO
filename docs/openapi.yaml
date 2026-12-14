@@ -2,7 +2,8 @@ openapi: 3.1.0
 info:
   description: "REST API cho dịch vụ vẽ sơ đồ UML/ERD trực tuyến. Đăng nhập lấy access\
     \ token (bearerAuth), hoặc dùng token của link chia sẻ qua header X-Share-Token\
-    \ (shareToken) để xem/sửa sơ đồ được chia sẻ."
+    \ (shareToken) để xem/sửa sơ đồ được chia sẻ. Requests using a valid Bearer JWT\
+    \ can return 503 if revocation cannot be checked."
   title: DiagramIO API
   version: v1
 servers:
@@ -56,6 +57,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Sai email hoặc mật khẩu
+        "413":
+          $ref: "#/components/responses/RequestBodyTooLarge"
         "429":
           description: At most 5 login requests per IP in a rolling 60-second window
           headers:
@@ -88,7 +91,7 @@ paths:
         required: true
       responses:
         "204":
-          description: Đã thu hồi refresh token
+          description: Đã đăng xuất
         "400":
           content:
             '*/*':
@@ -101,9 +104,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Chưa đăng nhập (chỉ cầm token chia sẻ là chưa đủ)
+        "413":
+          $ref: "#/components/responses/RequestBodyTooLarge"
+        "503":
+          description: Access token revocation storage unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
       security:
       - bearerAuth: []
-      summary: Thu hồi refresh token hiện tại
+      summary: Thu hồi access JWT hiện tại và refresh token được gửi lên nếu thuộc tài khoản
       tags:
       - Auth
   /api/v1/auth/refresh-token:
@@ -135,6 +146,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: "Refresh token sai, hết hạn hoặc đã dùng"
+        "413":
+          $ref: "#/components/responses/RequestBodyTooLarge"
         "429":
           $ref: "#/components/responses/RateLimitExceeded"
         "503":
@@ -172,6 +185,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Email hoặc username đã tồn tại
+        "413":
+          $ref: "#/components/responses/RequestBodyTooLarge"
         "429":
           $ref: "#/components/responses/RateLimitExceeded"
         "503":
@@ -266,6 +281,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Chưa đăng nhập
+        "413":
+          $ref: "#/components/responses/RequestBodyTooLarge"
       security:
       - bearerAuth: []
       summary: Tạo sơ đồ mới
@@ -464,6 +481,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Sơ đồ đã bị người khác sửa (version lệch)
+        "413":
+          $ref: "#/components/responses/RequestBodyTooLarge"
       summary: Cập nhật sơ đồ
       tags:
       - Diagrams
@@ -558,6 +577,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Không tìm thấy sơ đồ hoặc liên kết chia sẻ
+        "413":
+          $ref: "#/components/responses/RequestBodyTooLarge"
       security:
       - bearerAuth: []
       summary: Tạo liên kết chia sẻ mới
@@ -660,6 +681,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Không tìm thấy sơ đồ hoặc liên kết chia sẻ
+        "413":
+          $ref: "#/components/responses/RequestBodyTooLarge"
       security:
       - bearerAuth: []
       summary: Thay đổi mức độ quyền chia sẻ
@@ -759,6 +782,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
           description: "Sơ đồ đã bị sửa sau version client gửi lên, hoặc có phiên\
             \ bản khác được lưu cùng lúc; tải lại rồi thử lại"
+        "413":
+          $ref: "#/components/responses/RequestBodyTooLarge"
       summary: Lưu snapshot dữ liệu hiện tại kèm ghi chú
       tags:
       - Diagram versions
@@ -856,6 +881,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: "Sơ đồ vừa bị người khác cập nhật, thử lại"
+        "413":
+          $ref: "#/components/responses/RequestBodyTooLarge"
       summary: Khôi phục sơ đồ về phiên bản đã chọn
       tags:
       - Diagram versions
@@ -958,7 +985,7 @@ paths:
         required: true
       responses:
         "204":
-          description: Đã đổi mật khẩu
+          description: Đã đổi mật khẩu và thu hồi access JWT đang dùng
         "400":
           content:
             '*/*':
@@ -971,6 +998,14 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Chưa đăng nhập (chỉ cầm token chia sẻ là chưa đủ)
+        "413":
+          $ref: "#/components/responses/RequestBodyTooLarge"
+        "503":
+          description: Access token revocation storage unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
       security:
       - bearerAuth: []
       summary: Đổi mật khẩu (yêu cầu mật khẩu cũ)
@@ -991,6 +1026,12 @@ components:
             $ref: "#/components/schemas/ErrorResponse"
     RateLimitUnavailable:
       description: Rate limit storage unavailable
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    RequestBodyTooLarge:
+      description: Request body exceeds 2162688 bytes
       content:
         application/json:
           schema:
