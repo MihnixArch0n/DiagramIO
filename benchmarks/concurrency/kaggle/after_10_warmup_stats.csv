@@ -1,0 +1,3 @@
+Type,Name,Request Count,Failure Count,Median Response Time,Average Response Time,Min Response Time,Max Response Time,Average Content Size,Requests/s,Failures/s,50%,66%,75%,80%,90%,95%,98%,99%,99.9%,99.99%,100%
+GET,GET /api/v1/shares/[token],1747,0,6,7.935602254725604,3.6389920001056453,96.0123569998359,126787.0,91.85878297919328,0.0,6,7,8,9,12,17,26,36,94,96,96
+,Aggregated,1747,0,6,7.935602254725604,3.6389920001056453,96.0123569998359,126787.0,91.85878297919328,0.0,6,7,8,9,12,17,26,36,94,96,96

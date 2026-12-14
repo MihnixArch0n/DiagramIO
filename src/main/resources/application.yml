@@ -1,20 +1,31 @@
+
 spring:
   application:
     name: diagramio
+
   threads:
     virtual:
       enabled: true
+
   datasource:
-    # Mặc định khớp docker-compose.yml; ghi đè bằng biến môi trường SPRING_DATASOURCE_*
+    # Default PostgreSQL configuration
     url: jdbc:postgresql://localhost:5432/diagram_app
     username: root
     password: secretpassword
+    hikari:
+      pool-name: DiagramIOPool
+      maximum-pool-size: 10
+      minimum-idle: 4
+      connection-timeout: 30000
+      validation-timeout: 5000
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: validate # Schema do Flyway quản lý, Hibernate chỉ kiểm tra
+      ddl-auto: validate
+
   flyway:
     enabled: true
+
   data:
     redis:
       host: ${REDIS_HOST:localhost}
@@ -23,6 +34,7 @@ spring:
       timeout: 2s
       repositories:
         enabled: false
+
   docker:
     compose:
       start:
@@ -33,9 +45,19 @@ spring:
 server:
   # Direct access: do not trust client-supplied forwarded headers for the login IP quota.
   forward-headers-strategy: none
+  compression:
+    enabled: true
+    min-response-size: 1024
+    mime-types:
+      - application/json
+      - application/xml
+      - text/html
+      - text/plain
+      - text/css
+      - text/javascript
+      - application/javascript
 
 springdoc:
-  # Sắp xếp khóa cố định để docs/openapi.yaml xuất lại không bị đổi thứ tự
   writer-with-order-by-keys: true
   swagger-ui:
     path: /swagger-ui.html
@@ -49,3 +71,25 @@ diagramio:
   storage:
     blob-dir: ${DIAGRAMIO_STORAGE_PATH:data/blobs}
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      # Actuator endpoints are protected by X-DiagramIO-Monitor-Key in SecurityConfig.
+      show-details: always
+      show-components: always
+      probes:
+        enabled: true
+    prometheus:
+      enabled: true
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true

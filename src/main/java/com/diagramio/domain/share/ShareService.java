@@ -6,6 +6,8 @@ import com.diagramio.domain.access.Permission;
 import com.diagramio.domain.access.ShareRole;
 import com.diagramio.domain.exception.NotFoundException;
 import com.diagramio.domain.diagram.Diagram;
+import com.diagramio.domain.diagram.CachedDiagramReader;
+import com.diagramio.domain.diagram.DiagramReadSnapshot;
 import com.diagramio.domain.diagram.DiagramRepository;
 
 import java.security.SecureRandom;
@@ -25,13 +27,28 @@ public class ShareService {
 
     private final DiagramShareRepository shareRepository;
     private final DiagramRepository diagramRepository;
+    private final CachedDiagramReader cachedDiagramReader;
     private final DiagramAccess access;
     private final SecureRandom secureRandom = new SecureRandom();
 
-    public ShareService(DiagramShareRepository shareRepository, DiagramRepository diagramRepository) {
-        this.shareRepository = Objects.requireNonNull(shareRepository, "shareRepository must not be null");
-        this.diagramRepository = Objects.requireNonNull(diagramRepository, "diagramRepository must not be null");
+    public ShareService(
+            DiagramShareRepository shareRepository,
+            DiagramRepository diagramRepository
+    ) {
+        this(shareRepository, diagramRepository, null);
+    }
+
+    public ShareService(
+            DiagramShareRepository shareRepository,
+            DiagramRepository diagramRepository,
+            CachedDiagramReader cachedDiagramReader
+    ) {
+        this.shareRepository = Objects.requireNonNull(
+                shareRepository, "shareRepository must not be null");
+        this.diagramRepository = Objects.requireNonNull(
+                diagramRepository, "diagramRepository must not be null");
         this.access = new DiagramAccess(diagramRepository);
+        this.cachedDiagramReader = cachedDiagramReader;
     }
 
     /**
@@ -91,8 +108,32 @@ public class ShareService {
             throw new NotFoundException("Share token is invalid");
         }
 
+        if (cachedDiagramReader != null) {
+            ShareReadContext context =
+                    shareRepository.findReadContextByToken(token.trim())
+                            .orElseThrow(() -> new NotFoundException(
+                                    "Share token does not exist or has been revoked"));
+
+            DiagramReadSnapshot snapshot =
+                    cachedDiagramReader.findByKnownVersion(
+                            context.diagramId(), context.version());
+
+            return new SharedDiagramView(
+                    snapshot.diagramId(),
+                    snapshot.title(),
+                    snapshot.diagramType(),
+                    snapshot.data(),
+                    context.role(),
+                    snapshot.version(),
+                    snapshot.isPublic(),
+                    snapshot.createdAt(),
+                    snapshot.updatedAt()
+            );
+        }
+
         DiagramShare share = shareRepository.findByShareToken(token.trim())
-                .orElseThrow(() -> new NotFoundException("Share token does not exist or has been revoked"));
+                .orElseThrow(() -> new NotFoundException(
+                        "Share token does not exist or has been revoked"));
 
         Diagram diagram = diagramRepository.findById(share.getDiagramId())
                 .orElseThrow(() -> new NotFoundException("Shared diagram no longer exists"));
