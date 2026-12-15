@@ -792,4 +792,49 @@ class DiagramE2eTest extends E2eTestBase {
         assertStatusIn(get(API + "/shares/" + token).send(), 404, 410);
         assertError(get(API + "/diagrams/" + id + "/versions").bearer(a.accessToken()).send(), 404);
     }
+
+    @Test
+    void diagramEtagConditionalGetAndIfMatchUpdate() {
+        Actor owner = registerAndLogin();
+        Actor other = registerAndLogin();
+
+        Res created = post(API + "/diagrams").bearer(owner.accessToken())
+                .json(obj("title", "ETag ERD", "diagramType", "ERD")).send();
+        assertStatus(created, 201);
+        assertThat(created.header("ETag")).isEqualTo("\"v1\"");
+        String id = created.json().path("id").asString();
+
+        Res fetched = get(API + "/diagrams/" + id).bearer(owner.accessToken()).send();
+        assertStatus(fetched, 200);
+        assertThat(fetched.header("ETag")).isEqualTo("\"v1\"");
+        assertThat(fetched.header("Cache-Control")).contains("private").contains("no-cache");
+        assertThat(fetched.header("Vary")).contains("Authorization").contains("X-Share-Token");
+
+        for (String tag : List.of("\"v1\"", "W/\"v1\"")) {
+            Res notModified = get(API + "/diagrams/" + id).bearer(owner.accessToken())
+                    .header("If-None-Match", tag).send();
+            assertStatus(notModified, 304);
+            assertThat(notModified.body()).isEmpty();
+        }
+        assertError(get(API + "/diagrams/" + id).header("If-None-Match", "\"v1\"").send(), 401);
+        assertError(get(API + "/diagrams/" + id).bearer(other.accessToken())
+                .header("If-None-Match", "\"v1\"").send(), 403);
+
+        ObjectNode updateBody = obj("title", "ETag v2", "diagramType", "ERD");
+        updateBody.set("data", dataWith("N1"));
+        Res updated = put(API + "/diagrams/" + id).bearer(owner.accessToken())
+                .header("If-Match", "\"v1\"").json(updateBody).send();
+        assertStatus(updated, 200);
+        assertThat(updated.header("ETag")).isEqualTo("\"v2\"");
+        assertThat(updated.json().path("version").asInt()).isEqualTo(2);
+
+        assertError(put(API + "/diagrams/" + id).bearer(owner.accessToken())
+                .header("If-Match", "\"v1\"").json(updateBody).send(), 412);
+        assertThat(getDiagram(owner, id).path("version").asInt()).isEqualTo(2);
+
+        Res revalidated = get(API + "/diagrams/" + id).bearer(owner.accessToken())
+                .header("If-None-Match", "\"v1\"").send();
+        assertStatus(revalidated, 200);
+        assertThat(revalidated.header("ETag")).isEqualTo("\"v2\"");
+    }
 }

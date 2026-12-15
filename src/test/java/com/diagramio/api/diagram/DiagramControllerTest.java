@@ -3,6 +3,8 @@ package com.diagramio.api.diagram;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -10,6 +12,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -36,6 +39,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -82,7 +86,8 @@ class DiagramControllerTest {
                                 {"title":"Orders","diagramType":"ERD"}
                                 """))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", "http://localhost/api/v1/diagrams/" + DIAGRAM_ID));
+                .andExpect(header().string("Location", "http://localhost/api/v1/diagrams/" + DIAGRAM_ID))
+                .andExpect(header().string("ETag", "\"v1\""));
     }
 
     @Test
@@ -255,9 +260,112 @@ class DiagramControllerTest {
         when(diagramQueryService.getDiagramById(DIAGRAM_ID, Caller.user(USER_ID))).thenReturn(diagram());
 
         mockMvc.perform(get("/api/v1/diagrams/{id}", DIAGRAM_ID).header("Authorization", "Bearer valid"))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(header().string("ETag", "\"v1\""))
+                .andExpect(header().string("Cache-Control", Matchers.containsString("private")))
+                .andExpect(header().string("Cache-Control", Matchers.containsString("no-cache")))
+                .andExpect(header().string("Vary", Matchers.containsString("Authorization")));
 
         verifyNoInteractions(rateLimiter);
+    }
+
+    @Test
+    void getWithMatchingIfNoneMatchReturns304WithoutLoadingBlob() throws Exception {
+        Diagram metadata = new Diagram(DIAGRAM_ID, "Orders", DiagramType.ERD, null, 3,
+                false, USER_ID, USER_ID, null, null);
+        when(diagramQueryService.getDiagramMetadataById(DIAGRAM_ID, Caller.user(USER_ID))).thenReturn(metadata);
+
+        for (String candidate : List.of("\"v3\"", "W/\"v3\"")) {
+            mockMvc.perform(get("/api/v1/diagrams/{id}", DIAGRAM_ID)
+                            .with(user(USER_ID.toString()))
+                            .header("If-None-Match", candidate))
+                    .andExpect(status().isNotModified())
+                    .andExpect(header().string("ETag", "\"v3\""))
+                    .andExpect(header().string("Cache-Control", Matchers.containsString("no-cache")))
+                    .andExpect(header().string("Cache-Control", Matchers.containsString("private")))
+                    .andExpect(header().string("Vary", Matchers.containsString("X-Share-Token")))
+                    .andExpect(content().string(""));
+        }
+
+        verify(diagramQueryService, never()).getDiagramById(any(), any());
+    }
+
+    @Test
+    void getWithStaleIfNoneMatchLoadsFullDiagramAndReturns200() throws Exception {
+        Diagram metadata = new Diagram(DIAGRAM_ID, "Orders", DiagramType.ERD, null, 2,
+                false, USER_ID, USER_ID, null, null);
+        Diagram full = new Diagram(DIAGRAM_ID, "Orders", DiagramType.ERD, DiagramData.EMPTY, 2,
+                false, USER_ID, USER_ID, null, null);
+        when(diagramQueryService.getDiagramMetadataById(DIAGRAM_ID, Caller.user(USER_ID))).thenReturn(metadata);
+        when(diagramQueryService.getDiagramById(DIAGRAM_ID, Caller.user(USER_ID))).thenReturn(full);
+
+        mockMvc.perform(get("/api/v1/diagrams/{id}", DIAGRAM_ID)
+                        .with(user(USER_ID.toString()))
+                        .header("If-None-Match", "\"v1\""))
+                .andExpect(status().isOk())
+                .andExpect(header().string("ETag", "\"v2\""));
+    }
+
+    @Test
+    void updateWithIfMatchSucceedsAndReturns412OnStaleVersion() throws Exception {
+        Diagram v2 = new Diagram(DIAGRAM_ID, "Orders", DiagramType.ERD, DiagramData.EMPTY, 2,
+                false, USER_ID, USER_ID, null, null);
+        when(diagramCommandService.updateDiagram(eq(DIAGRAM_ID), eq("Orders"), eq(DiagramType.ERD),
+                eq(DiagramData.fromStorage(SENT_DATA)), eq(false), eq(Caller.user(USER_ID)), eq(1)))
+                .thenReturn(v2)
+                .thenThrow(new OptimisticLockConflictException(DIAGRAM_ID, 1, 2));
+
+        String body = """
+                {"title":"Orders","diagramType":"ERD","data":{"nodes":[],"edges":[]},"isPublic":false}
+                """;
+        mockMvc.perform(put("/api/v1/diagrams/{id}", DIAGRAM_ID)
+                        .with(user(USER_ID.toString()))
+                        .header("If-Match", "\"v1\"")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andExpect(header().string("ETag", "\"v2\""));
+
+        mockMvc.perform(put("/api/v1/diagrams/{id}", DIAGRAM_ID)
+                        .with(user(USER_ID.toString()))
+                        .header("If-Match", "\"v1\"")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isPreconditionFailed())
+                .andExpect(jsonPath("$.status").value(412));
+    }
+
+    @Test
+    void updateRejectsMissingInvalidOrMismatchedVersionWith400() throws Exception {
+        mockMvc.perform(put("/api/v1/diagrams/{id}", DIAGRAM_ID)
+                        .with(user(USER_ID.toString()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Orders","diagramType":"ERD","data":{"nodes":[],"edges":[]}}
+                                """))
+                .andExpect(status().isBadRequest());
+
+        for (String badIfMatch : List.of("W/\"v1\"", "invalid", "*")) {
+            mockMvc.perform(put("/api/v1/diagrams/{id}", DIAGRAM_ID)
+                            .with(user(USER_ID.toString()))
+                            .header("If-Match", badIfMatch)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"title":"Orders","diagramType":"ERD","data":{"nodes":[],"edges":[]}}
+                                    """))
+                    .andExpect(status().isBadRequest());
+        }
+
+        mockMvc.perform(put("/api/v1/diagrams/{id}", DIAGRAM_ID)
+                        .with(user(USER_ID.toString()))
+                        .header("If-Match", "\"v2\"")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Orders","diagramType":"ERD","version":1,"data":{"nodes":[],"edges":[]}}
+                                """))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(diagramCommandService);
     }
 
     private Diagram diagram() {
