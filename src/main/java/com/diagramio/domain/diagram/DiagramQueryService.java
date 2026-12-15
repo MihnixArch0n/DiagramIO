@@ -28,6 +28,11 @@ public class DiagramQueryService {
         return access.require(id, caller, Permission.VIEW);
     }
 
+    /** Loads diagram metadata only (without blob payload) and checks VIEW permission for conditional GETs. */
+    public Diagram getDiagramMetadataById(UUID id, Caller caller) {
+        return access.requireMetadata(id, caller, Permission.VIEW);
+    }
+
     public List<DiagramSummary> getDiagramSummariesByOwner(UUID ownerId, DiagramType diagramType, String title,
                                                           int page, int size) {
         validatePage(page, size);
