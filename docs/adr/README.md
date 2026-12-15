@@ -15,3 +15,4 @@ All records follow Michael Nygard's format and are maintained in English.
 | [0006](0006-export-circuit-breaker.md) | Circuit Breaker for Export Reads | proposed | 2026-12-13 |
 | [0007](0007-performance-observability.md) | Performance Tuning and Observability | proposed | 2026-12-13 |
 | [0008](0008-access-jwt-revocation.md) | Redis Access JWT Denylist | proposed | 2026-12-14 |
+| [0009](0009-http-etag-conditional-requests.md) | HTTP ETag and Conditional Requests | accepted | 2026-12-15 |
