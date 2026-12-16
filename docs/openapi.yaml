@@ -5,7 +5,7 @@ info:
     \ (shareToken) để xem/sửa sơ đồ được chia sẻ. Requests using a valid Bearer JWT\
     \ can return 503 if revocation cannot be checked."
   title: DiagramIO API
-  version: v1
+  version: v1.1
 servers:
 - description: Cùng host với Swagger UI
   url: /
@@ -60,22 +60,23 @@ paths:
         "413":
           $ref: "#/components/responses/RequestBodyTooLarge"
         "429":
-          description: At most 5 login requests per IP in a rolling 60-second window
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: At most 5 login requests per IP in 60 seconds
           headers:
             Retry-After:
               description: Seconds until the next attempt
               schema:
                 type: integer
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
+              style: simple
         "503":
-          description: Login rate limit storage unavailable
           content:
-            application/json:
+            '*/*':
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          description: Login rate limit storage unavailable
       security: []
       summary: "Đăng nhập bằng email/mật khẩu, cấp access token và refresh token"
       tags:
@@ -107,19 +108,19 @@ paths:
         "413":
           $ref: "#/components/responses/RequestBodyTooLarge"
         "503":
-          description: Access token revocation storage unavailable
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          description: Access token revocation storage unavailable
       security:
       - bearerAuth: []
-      summary: Thu hồi access JWT hiện tại và refresh token được gửi lên nếu thuộc tài khoản
+      summary: Thu hồi access JWT hiện tại và refresh token được gửi lên nếu thuộc
+        tài khoản
       tags:
       - Auth
   /api/v1/auth/refresh-token:
     post:
-      description: At most 30 requests per IP in a rolling 60-second window.
       operationId: refreshToken
       requestBody:
         content:
@@ -149,9 +150,22 @@ paths:
         "413":
           $ref: "#/components/responses/RequestBodyTooLarge"
         "429":
-          $ref: "#/components/responses/RateLimitExceeded"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: At most 30 refresh requests per IP in a rolling 60-second window
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              style: simple
         "503":
-          $ref: "#/components/responses/RateLimitUnavailable"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Rate limit storage unavailable
       security: []
       summary: Đổi refresh token lấy cặp token mới (token cũ bị thu hồi)
       tags:
@@ -188,10 +202,22 @@ paths:
         "413":
           $ref: "#/components/responses/RequestBodyTooLarge"
         "429":
-          $ref: "#/components/responses/RateLimitExceeded"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: At most 5 registrations per IP in a rolling 60-second window
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              style: simple
         "503":
-          $ref: "#/components/responses/RateLimitUnavailable"
-      description: At most 5 registration requests per IP in a rolling 60-second window.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Rate limit storage unavailable
       security: []
       summary: Đăng ký tài khoản mới
       tags:
@@ -269,6 +295,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/DiagramResponse"
           description: Đã tạo sơ đồ
+          headers:
+            ETag:
+              description: "Strong ETag của sơ đồ, dạng \"v{version}\""
+              schema:
+                type: string
+                example: '"v1"'
+              style: simple
         "400":
           content:
             '*/*':
@@ -290,7 +323,7 @@ paths:
       - Diagrams
   /api/v1/diagrams/public:
     get:
-      description: Without a valid access token, shares a rolling quota of 30 requests per IP per 60 seconds with diagram details.
+      description: Không cần đăng nhập.
       operationId: getPublicDiagrams
       parameters:
       - in: query
@@ -327,9 +360,23 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Chưa đăng nhập
         "429":
-          $ref: "#/components/responses/RateLimitExceeded"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Shared quota of 30 diagram reads per IP per rolling minute
+            without a valid access token
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              style: simple
         "503":
-          $ref: "#/components/responses/RateLimitUnavailable"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Rate limit storage unavailable
       security: []
       summary: Danh sách sơ đồ công khai
       tags:
@@ -379,7 +426,8 @@ paths:
       - Diagrams
     get:
       description: "Sơ đồ công khai: ai cũng xem được. Riêng tư: owner hoặc người\
-        \ có link chia sẻ (view/edit). Without a valid access token, shares a rolling quota of 30 requests per IP per 60 seconds with the public list."
+        \ có link chia sẻ (view/edit). Hỗ trợ If-None-Match để trả 304 Not Modified\
+        \ mà không đọc payload blob."
       operationId: getById
       parameters:
       - in: path
@@ -388,6 +436,13 @@ paths:
         schema:
           type: string
           format: uuid
+      - description: ETag đã cache từ lần đọc trước để kiểm tra 304 Not Modified
+        example: v1
+        in: header
+        name: If-None-Match
+        required: false
+        schema:
+          type: string
       responses:
         "200":
           content:
@@ -395,6 +450,47 @@ paths:
               schema:
                 $ref: "#/components/schemas/DiagramResponse"
           description: Chi tiết sơ đồ
+          headers:
+            Cache-Control:
+              description: "private, no-cache"
+              schema:
+                type: string
+                example: "no-cache, private"
+              style: simple
+            ETag:
+              description: "Strong ETag dạng \"v{version}\""
+              schema:
+                type: string
+                example: '"v1"'
+              style: simple
+            Vary:
+              description: "Authorization, X-Share-Token"
+              schema:
+                type: string
+                example: "Authorization, X-Share-Token"
+              style: simple
+        "304":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DiagramResponse"
+          description: Dữ liệu chưa thay đổi so với ETag trong If-None-Match
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: "no-cache, private"
+              style: simple
+            ETag:
+              schema:
+                type: string
+                example: '"v1"'
+              style: simple
+            Vary:
+              schema:
+                type: string
+                example: "Authorization, X-Share-Token"
+              style: simple
         "400":
           content:
             '*/*':
@@ -420,16 +516,31 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Không tìm thấy sơ đồ
         "429":
-          $ref: "#/components/responses/RateLimitExceeded"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Shared quota of 30 diagram reads per IP per rolling minute
+            without a valid access token
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              style: simple
         "503":
-          $ref: "#/components/responses/RateLimitUnavailable"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Rate limit storage unavailable
       summary: Chi tiết sơ đồ kèm data
       tags:
       - Diagrams
     put:
-      description: "Owner hoặc người có link edit. Bắt buộc gửi version đang thấy;\
-        \ lệch thì 409. data phải là object có mảng nodes và edges, tối đa 2 MB. Chỉ\
-        \ owner đổi được isPublic."
+      description: "Owner hoặc người có link edit. Bắt buộc gửi version qua header\
+        \ If-Match hoặc trường version trong JSON body; lệch If-Match trả 412, lệ\
+        ch body version trả 409. data phải là object có mảng nodes và edges, tối đ\
+        a 2 MB. Chỉ owner đổi được isPublic."
       operationId: update
       parameters:
       - in: path
@@ -438,6 +549,14 @@ paths:
         schema:
           type: string
           format: uuid
+      - description: Strong ETag phiên bản hiện tại (ví dụ "v1"); bắt buộc nếu bỏ
+          qua body version
+        example: v1
+        in: header
+        name: If-Match
+        required: false
+        schema:
+          type: string
       requestBody:
         content:
           application/json:
@@ -451,6 +570,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/DiagramResponse"
           description: "Đã cập nhật, version tăng 1"
+          headers:
+            ETag:
+              description: "Strong ETag mới dạng \"v{version}\""
+              schema:
+                type: string
+                example: '"v2"'
+              style: simple
         "400":
           content:
             '*/*':
@@ -480,12 +606,66 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-          description: Sơ đồ đã bị người khác sửa (version lệch)
+          description: Sơ đồ đã bị người khác sửa (version trong body lệch)
+        "412":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: ETag trong If-Match không khớp phiên bản hiện tại
         "413":
           $ref: "#/components/responses/RequestBodyTooLarge"
       summary: Cập nhật sơ đồ
       tags:
       - Diagrams
+  /api/v1/diagrams/{id}/export:
+    post:
+      operationId: create_3
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ExportJobView"
+          description: OK
+        "413":
+          $ref: "#/components/responses/RequestBodyTooLarge"
+      security:
+      - bearerAuth: []
+      summary: Create an asynchronous JSON export job (owner only)
+      tags:
+      - export-controller
+  /api/v1/diagrams/{id}/exports:
+    post:
+      operationId: create_2
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ExportJobView"
+          description: OK
+        "413":
+          $ref: "#/components/responses/RequestBodyTooLarge"
+      security:
+      - bearerAuth: []
+      summary: Create an asynchronous JSON export job (owner only)
+      tags:
+      - export-controller
   /api/v1/diagrams/{id}/shares:
     get:
       description: Chỉ chủ sở hữu (Owner) mới có quyền truy cập.
@@ -886,9 +1066,53 @@ paths:
       summary: Khôi phục sơ đồ về phiên bản đã chọn
       tags:
       - Diagram versions
+  /api/v1/exports/{jobId}:
+    get:
+      operationId: status_1
+      parameters:
+      - in: path
+        name: jobId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ExportJobView"
+          description: OK
+      security:
+      - bearerAuth: []
+      summary: Get export status (creator only)
+      tags:
+      - export-controller
+  /api/v1/exports/{jobId}/download:
+    get:
+      operationId: download_1
+      parameters:
+      - in: path
+        name: jobId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: byte
+          description: OK
+      security:
+      - bearerAuth: []
+      summary: Download completed JSON export (creator only)
+      tags:
+      - export-controller
   /api/v1/health:
     get:
-      description: At most 60 requests per IP in a rolling 60-second window, shared with HEAD.
       operationId: health
       responses:
         "200":
@@ -900,31 +1124,77 @@ paths:
                   type: string
           description: Dịch vụ và CSDL hoạt động
         "429":
-          $ref: "#/components/responses/RateLimitExceeded"
-        "503":
-          description: Mất kết nối CSDL hoặc Redis không khả dụng
           content:
             application/json:
               schema:
-                anyOf:
-                - $ref: "#/components/schemas/ErrorResponse"
-                - type: object
-                  required: [status, database]
-                  properties:
-                    status:
-                      type: string
-                      enum: [DOWN]
-                    database:
-                      type: string
-                      enum: [DOWN]
+                $ref: "#/components/schemas/ErrorResponse"
+          description: At most 60 health requests per IP in a rolling 60-second window
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              style: simple
+        "503":
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+          description: Mất kết nối CSDL hoặc Redis không khả dụng
       security: []
       summary: Kiểm tra dịch vụ và kết nối CSDL
       tags:
       - System
+  /api/v1/jobs/{jobId}:
+    get:
+      operationId: status
+      parameters:
+      - in: path
+        name: jobId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ExportJobView"
+          description: OK
+      security:
+      - bearerAuth: []
+      summary: Get export status (creator only)
+      tags:
+      - export-controller
+  /api/v1/jobs/{jobId}/download:
+    get:
+      operationId: download
+      parameters:
+      - in: path
+        name: jobId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: byte
+          description: OK
+      security:
+      - bearerAuth: []
+      summary: Download completed JSON export (creator only)
+      tags:
+      - export-controller
   /api/v1/shares/{token}:
     get:
       description: Ai có token hợp lệ đều có thể xem cấu trúc sơ đồ và quyền tương
-        ứng (view/edit). At most 30 requests per IP in a rolling 60-second window, including invalid tokens.
+        ứng (view/edit).
       operationId: getSharedDiagram
       parameters:
       - in: path
@@ -946,9 +1216,23 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
           description: Token không tồn tại hoặc đã bị thu hồi
         "429":
-          $ref: "#/components/responses/RateLimitExceeded"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: At most 30 share-link requests per IP in a rolling 60-second
+            window
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              style: simple
         "503":
-          $ref: "#/components/responses/RateLimitUnavailable"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Rate limit storage unavailable
       security: []
       summary: Truy xuất thông tin và cấu trúc sơ đồ qua token chia sẻ
       tags:
@@ -1001,11 +1285,11 @@ paths:
         "413":
           $ref: "#/components/responses/RequestBodyTooLarge"
         "503":
-          description: Access token revocation storage unavailable
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          description: Access token revocation storage unavailable
       security:
       - bearerAuth: []
       summary: Đổi mật khẩu (yêu cầu mật khẩu cũ)
@@ -1013,41 +1297,26 @@ paths:
       - Users
 components:
   responses:
-    RateLimitExceeded:
-      description: Request quota exceeded
-      headers:
-        Retry-After:
-          description: Seconds until the next request is allowed
-          schema:
-            type: integer
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    RateLimitUnavailable:
-      description: Rate limit storage unavailable
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
     RequestBodyTooLarge:
-      description: Request body exceeds 2162688 bytes
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
+      description: Request body exceeds 2162688 bytes
   schemas:
     ChangePasswordRequest:
       type: object
       properties:
         currentPassword:
           type: string
-          maxLength: 255
           minLength: 1
         newPassword:
           type: string
           maxLength: 72
           minLength: 8
+      required:
+      - currentPassword
+      - newPassword
     CreateDiagramRequest:
       type: object
       properties:
@@ -1060,6 +1329,7 @@ components:
           minLength: 1
       required:
       - diagramType
+      - title
     CreateShareRequest:
       type: object
       properties:
@@ -1162,9 +1432,8 @@ components:
             edges: []
         diagramId:
           type: string
-          maxLength: 255
-          minLength: 1
-        diagramType:
+          format: uuid
+        id:
           type: string
           format: uuid
         note:
@@ -1204,6 +1473,30 @@ components:
         timestamp:
           type: string
           format: date-time
+    ExportJobView:
+      type: object
+      properties:
+        completedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        diagramId:
+          type: string
+          format: uuid
+        errorCode:
+          type: string
+        jobId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - QUEUED
+          - RUNNING
+          - SUCCEEDED
+          - FAILED
     LoginRequest:
       type: object
       properties:
@@ -1213,6 +1506,9 @@ components:
         password:
           type: string
           minLength: 1
+      required:
+      - email
+      - password
     PageResponseDiagramSummaryResponse:
       type: object
       properties:
@@ -1238,11 +1534,14 @@ components:
         refreshToken:
           type: string
           minLength: 1
+      required:
+      - refreshToken
     RegisterRequest:
       type: object
       properties:
         email:
           type: string
+          format: email
           maxLength: 255
           minLength: 0
         password:
@@ -1253,6 +1552,10 @@ components:
           type: string
           maxLength: 50
           minLength: 0
+      required:
+      - email
+      - password
+      - username
     RestoreVersionResponse:
       type: object
       properties:
@@ -1368,10 +1671,13 @@ components:
         version:
           type: integer
           format: int32
+          description: Version sơ đồ client đang thấy (tùy chọn nếu đã gửi header
+            If-Match; bắt buộc có ít nhất một trong hai)
+          example: 1
       required:
       - data
       - diagramType
-      - version
+      - title
     UpdateShareRequest:
       type: object
       properties:
