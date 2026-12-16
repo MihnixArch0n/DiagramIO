@@ -10,7 +10,9 @@ import jakarta.validation.constraints.Size;
 public record UpdateDiagramRequest(
         @NotBlank @Size(min = 1, max = 255) String title,
         @NotNull @Pattern(regexp = "UML|ERD") String diagramType,
-        @NotNull Integer version,
+        @Schema(description = "Version sơ đồ client đang thấy (tùy chọn nếu đã gửi header If-Match; bắt buộc có ít nhất một trong hai)",
+                example = "1")
+        Integer version,
         @NotNull
         @Schema(types = "object", implementation = Object.class, example = "{\"nodes\": [], \"edges\": []}")
         JsonNode data,

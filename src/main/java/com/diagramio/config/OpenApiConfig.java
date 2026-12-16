@@ -48,7 +48,7 @@ public class OpenApiConfig {
         return new OpenAPI()
                 .info(new Info()
                         .title("DiagramIO API")
-                        .version("v1")
+                        .version("v1.1")
                         .description("REST API cho dịch vụ vẽ sơ đồ UML/ERD trực tuyến. "
                                 + "Đăng nhập lấy access token (bearerAuth), hoặc dùng token của link chia sẻ "
                                 + "qua header X-Share-Token (shareToken) để xem/sửa sơ đồ được chia sẻ. "

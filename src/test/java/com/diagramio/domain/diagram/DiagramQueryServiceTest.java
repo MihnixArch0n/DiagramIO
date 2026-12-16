@@ -2,6 +2,7 @@ package com.diagramio.domain.diagram;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -156,6 +157,23 @@ class DiagramQueryServiceTest {
 
         assertEquals(42L, count);
         verify(repository).countPublicDiagrams();
+    }
+
+    @Test
+    void getDiagramMetadataByIdLoadsMetadataOnlyAndChecksPermissions() {
+        UUID id = UUID.randomUUID();
+        Diagram metadata = new Diagram(id, "Orders", DiagramType.ERD, null, 4,
+                false, UUID.randomUUID(), null, null, null);
+        when(repository.findMetadataById(id)).thenReturn(Optional.of(metadata));
+
+        Diagram result = service.getDiagramMetadataById(id, Caller.user(metadata.getOwnerId()));
+
+        assertEquals(4, result.getVersion());
+        verify(repository).findMetadataById(id);
+        verify(repository, never()).findById(id);
+
+        assertThrows(UnauthorizedException.class, () -> service.getDiagramMetadataById(id, Caller.anonymous()));
+        assertThrows(ForbiddenException.class, () -> service.getDiagramMetadataById(id, Caller.user(UUID.randomUUID())));
     }
 
     private Diagram diagram(UUID id, int version) {

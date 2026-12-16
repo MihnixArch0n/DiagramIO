@@ -12,6 +12,9 @@ docker compose -f benchmarks/cqrs/monitoring/docker-compose.telegraf.yml up -d
 
 # For Data Storage benchmark:
 docker compose -f benchmarks/data-storage/monitoring/docker-compose.telegraf.yml up -d
+
+# For ETag benchmark:
+docker compose -f benchmarks/etag/monitoring/docker-compose.telegraf.yml up -d
 ```
 
 ### 2. Stop Telegraf
@@ -21,6 +24,9 @@ docker compose -f benchmarks/cqrs/monitoring/docker-compose.telegraf.yml down
 
 # For Data Storage benchmark:
 docker compose -f benchmarks/data-storage/monitoring/docker-compose.telegraf.yml down
+
+# For ETag benchmark:
+docker compose -f benchmarks/etag/monitoring/docker-compose.telegraf.yml down
 ```
 
 ## Metrics Output
