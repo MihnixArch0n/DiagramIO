@@ -1,0 +1,11 @@
+services:
+  telegraf:
+    image: docker.io/library/telegraf:alpine
+    container_name: telegraf-loadtest
+    restart: unless-stopped
+    entrypoint: ["telegraf"]
+    network_mode: "host"
+    volumes:
+      - ${DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock:ro
+      - ./telegraf.conf:/etc/telegraf/telegraf.conf:ro
+      - ./metrics:/metrics:rw
